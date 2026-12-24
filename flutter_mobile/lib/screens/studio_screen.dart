@@ -48,6 +48,9 @@ import '../widgets/skip_indicator_overlay.dart';
 import '../widgets/trim_bar.dart';
 import '../widgets/crop_overlay.dart';
 import '../providers/trim_provider.dart';
+import '../core/caption_layout_spec.dart';
+import '../core/watermark_renderer.dart';
+import '../providers/subscription_provider.dart';
 import '../providers/crop_provider.dart';
 import '../data/models/playback_quality.dart';
 import '../providers/playback_quality_provider.dart';
@@ -896,28 +899,125 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                 ),
               ),
             ),
-            // Floating badge
-            Positioned(
-              top: 12,
-              left: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8.0,
-                  vertical: 4.0,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.baseCanvas.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(4.0),
+            // Live crop region preview on the video frame
+            Consumer(
+              builder: (context, ref, _) {
+                final crop = ref.watch(cropProvider);
+                final rect = crop.cropRect;
+                if (!crop.isEnabled || rect == null) {
+                  return const SizedBox.shrink();
+                }
+                return Positioned.fill(
+                  child: IgnorePointer(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final pxRect = Rect.fromLTWH(
+                          rect.left * constraints.maxWidth,
+                          rect.top * constraints.maxHeight,
+                          rect.width * constraints.maxWidth,
+                          rect.height * constraints.maxHeight,
+                        );
+                        return CustomPaint(
+                          painter: _CropPreviewFramePainter(cropRect: pxRect),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+            // Live Free-tier watermark preview matching exported pill badge
+            if (!ref.watch(subscriptionProvider).isPro)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wm = WatermarkLayout.compute(
+                        outWidth: constraints.maxWidth.round().clamp(180, 4320),
+                        outHeight: constraints.maxHeight.round().clamp(180, 4320),
+                        captionPosition: style.position,
+                        captionAlign: style.textAlign,
+                      );
+                      final align = wm.corner == WatermarkCorner.topRight
+                          ? Alignment.topRight
+                          : Alignment.topLeft;
+                      return Align(
+                        alignment: align,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            left: wm.marginX.toDouble(),
+                            right: wm.marginX.toDouble(),
+                            top: wm.marginY.toDouble(),
+                          ),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: wm.padH.toDouble(),
+                              vertical: wm.padV.toDouble(),
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0x99080C14),
+                              borderRadius: BorderRadius.circular(
+                                wm.borderRadius.toDouble(),
+                              ),
+                              border: Border.all(
+                                color: const Color(0x33FFFFFF),
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/images/captionary_logo.png',
+                                  width: wm.logoSize.toDouble(),
+                                  height: wm.logoSize.toDouble(),
+                                  filterQuality: FilterQuality.high,
+                                  errorBuilder: (context, error, stack) => Icon(
+                                    Symbols.branding_watermark,
+                                    size: wm.logoSize.toDouble(),
+                                    color: AppColors.allWhite,
+                                  ),
+                                ),
+                                SizedBox(width: wm.gap.toDouble()),
+                                Text(
+                                  WatermarkRenderer.defaultLabel,
+                                  style: TextStyle(
+                                    fontFamily: CaptionStyle.fontFamily,
+                                    fontSize: wm.fontSize.toDouble(),
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xF0FFFFFF),
+                                    height: 1.0,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
             // Subtitles preview
             Positioned.fill(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  final activeSegment = ref.watch(activeSubtitleProvider);
+                  final isWordAnim = CaptionLayoutSpec.isWordHighlightAnimation(
+                    style.animationType,
+                  );
+                  final activeWordIndex = (activeSegment != null && isWordAnim)
+                      ? CaptionLayoutSpec.activeWordIndexForPosition(
+                          text: activeSegment.text,
+                          startTime: activeSegment.startTime,
+                          endTime: activeSegment.endTime,
+                          position: playerState.position,
+                        )
+                      : null;
                   return SubtitleOverlay(
-                    segment: ref.watch(activeSubtitleProvider),
+                    segment: activeSegment,
                     style: style,
+                    activeWordIndex: activeWordIndex,
                     onPositionDelta: (deltaPixels) {
                       final canvasHeight = constraints.maxHeight;
                       if (canvasHeight > 0) {
@@ -1254,4 +1354,38 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
       }
     }
   }
+}
+
+class _CropPreviewFramePainter extends CustomPainter {
+  final Rect cropRect;
+
+  const _CropPreviewFramePainter({required this.cropRect});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dimPaint = Paint()..color = const Color(0x88000000);
+    // Dim areas outside the active crop rectangle.
+    canvas.drawRect(Rect.fromLTRB(0, 0, size.width, cropRect.top), dimPaint);
+    canvas.drawRect(
+      Rect.fromLTRB(0, cropRect.bottom, size.width, size.height),
+      dimPaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(0, cropRect.top, cropRect.left, cropRect.bottom),
+      dimPaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(cropRect.right, cropRect.top, size.width, cropRect.bottom),
+      dimPaint,
+    );
+    final borderPaint = Paint()
+      ..color = const Color(0xEEFFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawRect(cropRect, borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(_CropPreviewFramePainter oldDelegate) =>
+      oldDelegate.cropRect != cropRect;
 }

@@ -79,8 +79,11 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
   }
 
   String _estimatedSize() {
-    final duration = widget.videoDuration;
-    if (duration == null || duration.inSeconds <= 0) return '';
+    final rawDuration = widget.videoDuration;
+    if (rawDuration == null || rawDuration.inSeconds <= 0) return '';
+    final trim = ref.read(trimProvider);
+    final duration = trim.isEnabled ? trim.duration(rawDuration) : rawDuration;
+    if (duration.inSeconds <= 0) return '';
     final seconds = duration.inSeconds;
     final bytesEstimate = (seconds * _selectedBitrateKbps * 1000) ~/ 8;
     if (bytesEstimate > 1024 * 1024 * 1024) {

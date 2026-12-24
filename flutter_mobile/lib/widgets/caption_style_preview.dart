@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/caption_layout_spec.dart';
 import '../data/models/caption_style.dart';
-import '../theme/app_colors.dart';
 
 /// Live caption sample using only the local [CaptionStyle] (no remote assets).
+///
+/// Mirrors [SubtitleOverlay] and `AssFileWriter` color semantics so the
+/// stylization sheet preview matches the studio canvas and exported video.
 class CaptionStylePreview extends StatelessWidget {
   final CaptionStyle style;
   final String? text;
@@ -22,29 +25,50 @@ class CaptionStylePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final sample = text ?? style.previewText;
     final fontSize = fontSizeOverride ?? style.fontSize;
-    final fill = TextStyle(
-      fontFamily: CaptionStyle.fontFamily,
-      fontSize: fontSize,
-      height: style.lineHeight,
-      fontWeight: FontWeight.bold,
-      color: style.accentColor,
-      shadows: style.shadowBlur > 0
-          ? [
-              Shadow(
-                color: style.shadowColor.withValues(alpha: 0.85),
-                blurRadius: style.shadowBlur,
-              ),
-            ]
-          : null,
+    final bool isWordAnim = CaptionLayoutSpec.isWordHighlightAnimation(
+      style.animationType,
     );
-    final stroke = style.outlineWidth > 0
-        ? fill.copyWith(
-            color: null,
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = style.outlineWidth
-              ..color = style.outlineColor,
-          )
+
+    final words = sample.split(' ');
+    // Highlight the first word in preview when a word-highlight animation is active.
+    final int sampleActiveWord = isWordAnim ? 0 : -1;
+
+    List<InlineSpan> buildSpans({Paint? foreground}) {
+      return words.asMap().entries.map((entry) {
+        final isLast = entry.key == words.length - 1;
+        final Color color = !isWordAnim
+            ? style.accentColor
+            : (entry.key == sampleActiveWord
+                  ? style.accentColor
+                  : CaptionLayoutSpec.baseTextColor);
+        return TextSpan(
+          text: isLast ? entry.value : '${entry.value} ',
+          style: TextStyle(
+            fontFamily: CaptionStyle.fontFamily,
+            fontSize: fontSize,
+            height: style.lineHeight,
+            fontWeight: FontWeight.bold,
+            color: foreground == null ? color : null,
+            foreground: foreground,
+            shadows: style.shadowBlur > 0
+                ? [
+                    Shadow(
+                      color: style.shadowColor.withValues(alpha: 0.85),
+                      blurRadius: style.shadowBlur,
+                    ),
+                  ]
+                : null,
+          ),
+        );
+      }).toList();
+    }
+
+    final strokePaint = style.outlineWidth > 0
+        ? (Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = style.outlineWidth * 2
+            ..strokeJoin = StrokeJoin.round
+            ..color = style.outlineColor)
         : null;
 
     return Container(
@@ -57,26 +81,26 @@ class CaptionStylePreview extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.baseCanvas.withValues(alpha: style.boxOpacity),
+          color: CaptionLayoutSpec.boxBaseColor.withValues(
+            alpha: style.boxOpacity.clamp(0.0, 1.0),
+          ),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Stack(
           alignment: Alignment.center,
           children: [
-            if (stroke != null)
-              Text(
-                sample,
+            if (strokePaint != null)
+              RichText(
                 textAlign: style.textAlign.asTextAlign,
-                style: stroke,
                 maxLines: maxLines,
                 overflow: TextOverflow.ellipsis,
+                text: TextSpan(children: buildSpans(foreground: strokePaint)),
               ),
-            Text(
-              sample,
+            RichText(
               textAlign: style.textAlign.asTextAlign,
-              style: fill,
               maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
+              text: TextSpan(children: buildSpans()),
             ),
           ],
         ),

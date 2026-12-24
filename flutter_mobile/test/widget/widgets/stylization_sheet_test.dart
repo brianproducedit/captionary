@@ -102,7 +102,7 @@ void main() {
     await tester.tap(find.text('Animation'));
     await tester.pump();
 
-    expect(find.textContaining('Not applied at burn-in yet'), findsOneWidget);
+    expect(find.textContaining('Applied at video export'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('anim-none')));
     await tester.pump();
@@ -117,6 +117,7 @@ void main() {
     );
     await tester.pump();
     expect(readStyle(tester).animationType, CaptionStyle.animationKaraoke);
+    expect(readStyle(tester).animationAppliesAtBurnIn, isTrue);
   });
 
   testWidgets('Colors tab mutates swatch, opacity, outline, and shadow', (

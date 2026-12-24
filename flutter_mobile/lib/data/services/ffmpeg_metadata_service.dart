@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:ffmpeg_kit_flutter_new/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/media_information_session.dart';
 
+import '../../core/video_export_geometry.dart';
+
 class FFmpegMetadataService {
   Future<Map<String, dynamic>?> extractMetadata(String filePath) async {
     final MediaInformationSession session =
@@ -15,13 +17,21 @@ class FFmpegMetadataService {
 
     final streams = information.getStreams();
     String resolution = 'Unknown';
+    int rotationDegrees = 0;
     if (streams.isNotEmpty) {
       for (final stream in streams) {
         if (stream.getType() == 'video') {
           final width = stream.getWidth();
           final height = stream.getHeight();
+          rotationDegrees =
+              VideoExportGeometry.extractRotationFromStreamProperties(
+                stream.getAllProperties(),
+              );
           if (width != null && height != null) {
-            resolution = '${width}x$height';
+            final swap = rotationDegrees == 90 || rotationDegrees == 270;
+            final displayW = swap ? height : width;
+            final displayH = swap ? width : height;
+            resolution = '${displayW}x$displayH';
           }
           break;
         }
@@ -50,6 +60,7 @@ class FFmpegMetadataService {
     return {
       'duration': duration,
       'resolution': resolution,
+      'rotation': rotationDegrees,
       'sizeBytes': fileSizeBytes,
     };
   }

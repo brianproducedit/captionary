@@ -60,12 +60,22 @@ class ActiveExportJobNotifier extends StateNotifier<ExportJob?> {
     _subscription?.cancel();
     _onCancel = onCancel;
     state = job;
-    _subscription = progressStream.listen((updatedJob) {
-      state = updatedJob;
-      if (updatedJob.state == ExportState.complete) {
-        onComplete?.call();
-      }
-    });
+    _subscription = progressStream.listen(
+      (updatedJob) {
+        state = updatedJob;
+        if (updatedJob.state == ExportState.complete) {
+          onComplete?.call();
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (state != null) {
+          state = state!.copyWith(
+            state: ExportState.error,
+            fallbackReason: 'Export failed: $error',
+          );
+        }
+      },
+    );
   }
 
   Future<void> cancelJob() async {

@@ -70,7 +70,7 @@ class CaptionStyle {
     this.customY = 0.0,
   });
 
-  bool get animationAppliesAtBurnIn => false;
+  bool get animationAppliesAtBurnIn => animationType != animationNone;
 
   LinearGradient get localTexture {
     switch (targetPlatform) {

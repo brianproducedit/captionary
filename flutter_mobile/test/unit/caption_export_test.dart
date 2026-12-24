@@ -114,7 +114,7 @@ void main() {
     expect(assContent, contains('[V4+ Styles]'));
     expect(
       assContent,
-      contains('Style: Default,Lexend,28,&H00FFFFFF,&H0000FF00,'),
+      contains('Style: Default,Lexend,84,&H0000FF00,&H0000FF00,'),
     );
     expect(assContent, contains('[Events]'));
 
