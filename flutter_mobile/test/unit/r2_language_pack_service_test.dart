@@ -563,7 +563,7 @@ void main() {
       expect(partFile.lengthSync(), greaterThanOrEqualTo(200));
     });
 
-    test('deleteLanguagePack removes bin, meta, and part files and recounts storage', () async {
+    test('deleteLanguagePack removes bin, meta and part files and recounts storage', () async {
       handleRequests();
 
       final service = R2LanguagePackService(

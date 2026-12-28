@@ -12,7 +12,7 @@ class FFmpegThumbnailService {
   FFmpegThumbnailService({this.getTempDirectory});
 
   /// Extracts a single-frame thumbnail JPG from [videoPath].
-  /// Returns the absolute path to the generated thumbnail, or null if failed.
+  /// Returns the absolute path to the generated thumbnail or null if failed.
   Future<String?> generateThumbnail(
     String videoPath, {
     String? customThumbnailDir,

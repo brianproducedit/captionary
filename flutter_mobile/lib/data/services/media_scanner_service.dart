@@ -9,7 +9,7 @@ class MediaScannerService {
   );
 
   /// Requests the Android MediaScanner to index [filePath] so it immediately
-  /// appears in Gallery, Photos, and Media file pickers.
+  /// appears in Gallery, Photos and Media file pickers.
   static Future<void> scanFile(String filePath) async {
     if (kIsWeb || !Platform.isAndroid) return;
     try {

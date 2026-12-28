@@ -46,7 +46,7 @@ void main() {
     expect(find.byIcon(Symbols.info), findsOneWidget);
   });
 
-  testWidgets('shows success, warning, and error variants', (tester) async {
+  testWidgets('shows success, warning and error variants', (tester) async {
     await pumpToast(tester, message: 'Saved', variant: AppToastVariant.success);
     expect(find.byIcon(Symbols.check_circle), findsOneWidget);
     expect(find.text('Saved'), findsOneWidget);

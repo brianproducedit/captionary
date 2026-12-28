@@ -40,13 +40,13 @@ class WatermarkLayout {
     CaptionTextAlign captionAlign = CaptionTextAlign.center,
   }) {
     final shortSide = math.min(outWidth, outHeight).clamp(180, 4320);
-    final logoSize = (shortSide * 0.048).round().clamp(24, 144);
-    final fontSize = (shortSide * 0.024).round().clamp(12, 72);
-    final marginX = (shortSide * 0.032).round().clamp(12, 96);
-    final marginY = (shortSide * 0.032).round().clamp(12, 96);
-    final gap = (logoSize * 0.28).round().clamp(6, 28);
-    final padH = (logoSize * 0.32).round().clamp(8, 32);
-    final padV = (logoSize * 0.20).round().clamp(4, 20);
+    final logoSize = (shortSide * 0.048).round().clamp(12, 144);
+    final fontSize = (shortSide * 0.024).round().clamp(7, 72);
+    final marginX = (shortSide * 0.032).round().clamp(8, 96);
+    final marginY = (shortSide * 0.032).round().clamp(8, 96);
+    final gap = (logoSize * 0.28).round().clamp(3, 28);
+    final padH = (logoSize * 0.32).round().clamp(4, 32);
+    final padV = (logoSize * 0.20).round().clamp(2, 20);
     final borderRadius = ((logoSize + padV * 2) / 2).round();
 
     // Avoid colliding with top-right aligned captions.

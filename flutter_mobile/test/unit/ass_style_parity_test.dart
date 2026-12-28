@@ -126,7 +126,7 @@ void main() {
     });
 
     test(
-      'emits highlight word slices, karaoke \\kf, bounce, and minimal tags',
+      'emits highlight word slices, karaoke \\kf, bounce and minimal tags',
       () {
         final highlight = CaptionStyle(
           name: 'HL',

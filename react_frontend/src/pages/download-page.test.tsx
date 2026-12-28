@@ -9,7 +9,7 @@ describe('DownloadPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders download hero, badges, and primary universal download button', async () => {
+  it('renders download hero, badges and primary universal download button', async () => {
     render(
       <MemoryRouter>
         <DownloadPage />
@@ -34,7 +34,7 @@ describe('DownloadPage', () => {
     });
   });
 
-  it('switches between All APKs, Installation Guide, and Hardware Specs tabs', async () => {
+  it('switches between All APKs, Installation Guide and Hardware Specs tabs', async () => {
     render(
       <MemoryRouter>
         <DownloadPage />

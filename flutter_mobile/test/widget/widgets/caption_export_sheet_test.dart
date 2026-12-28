@@ -33,7 +33,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('format picker includes SRT, VTT, and enabled ASS', (
+  testWidgets('format picker includes SRT, VTT and enabled ASS', (
     tester,
   ) async {
     await pumpSheet(tester);

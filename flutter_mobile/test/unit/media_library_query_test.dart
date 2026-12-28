@@ -75,7 +75,7 @@ void main() {
     expect(result.map((e) => e.id), ['long', 'short-new', 'short-old']);
   });
 
-  test('filters video, audio, and exported', () {
+  test('filters video, audio and exported', () {
     final video = item(id: 'v', fileName: 'talk.mp4', importedAt: newer);
     final audio = item(id: 'a', fileName: 'voice.mp3', importedAt: newer);
     final exported = item(

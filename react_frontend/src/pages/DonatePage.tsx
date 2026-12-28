@@ -170,8 +170,8 @@ export const DonatePage: React.FC = () => {
               className="max-w-2xl mb-6 sm:mb-[var(--spacing-space-xl)] text-sm sm:text-base md:text-lg leading-relaxed px-2"
               style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}
             >
-              Captionary is serverless, and ad-light. Help keep regional African language speech-to-text models accessible,
-              privacy-respecting, and uncensored for creators worldwide.
+              Captionary is serverless and ad-light. Help keep regional African language speech-to-text models accessible,
+              privacy-respecting and uncensored for creators worldwide.
             </p>
 
             <div

@@ -34,51 +34,54 @@ void main() {
     if (await supportDir.exists()) await supportDir.delete(recursive: true);
   });
 
-  test('LocalMediaService imports video, generates thumbnail, and persists to JSON', () async {
-    // Create source test file
-    final sourceVideo = File('${tempDir.path}/sample_video.mp4');
-    await sourceVideo.writeAsString('fake video content');
+  test(
+    'LocalMediaService imports video, generates thumbnail and persists to JSON',
+    () async {
+      // Create source test file
+      final sourceVideo = File('${tempDir.path}/sample_video.mp4');
+      await sourceVideo.writeAsString('fake video content');
 
-    final importService = FileImportService(
-      getTempDirectory: () async => tempDir,
-      filePicker: () async => sourceVideo.path,
-    );
+      final importService = FileImportService(
+        getTempDirectory: () async => tempDir,
+        filePicker: () async => sourceVideo.path,
+      );
 
-    final service1 = LocalMediaService(
-      importService: importService,
-      metadataService: _FakeMetadataService(),
-      getAppSupportDir: () async => supportDir,
-      customThumbnailGenerator: (path) async {
-        final thumb = File('${tempDir.path}/thumb_1.jpg');
-        await thumb.writeAsString('fake thumb');
-        return thumb.path;
-      },
-    );
+      final service1 = LocalMediaService(
+        importService: importService,
+        metadataService: _FakeMetadataService(),
+        getAppSupportDir: () async => supportDir,
+        customThumbnailGenerator: (path) async {
+          final thumb = File('${tempDir.path}/thumb_1.jpg');
+          await thumb.writeAsString('fake thumb');
+          return thumb.path;
+        },
+      );
 
-    final item = await service1.importVideo();
-    expect(item, isNotNull);
-    expect(item!.fileName, 'sample_video.mp4');
-    expect(item.thumbnailPath, contains('thumb_1.jpg'));
-    expect(item.status, MediaStatus.newItem);
+      final item = await service1.importVideo();
+      expect(item, isNotNull);
+      expect(item!.fileName, 'sample_video.mp4');
+      expect(item.thumbnailPath, contains('thumb_1.jpg'));
+      expect(item.status, MediaStatus.newItem);
 
-    // Verify file was written to support directory
-    final jsonFile = File('${supportDir.path}/media_items.json');
-    expect(await jsonFile.exists(), isTrue);
+      // Verify file was written to support directory
+      final jsonFile = File('${supportDir.path}/media_items.json');
+      expect(await jsonFile.exists(), isTrue);
 
-    // Re-instantiate service (simulating app restart)
-    final service2 = LocalMediaService(
-      importService: importService,
-      metadataService: _FakeMetadataService(),
-      getAppSupportDir: () async => supportDir,
-    );
+      // Re-instantiate service (simulating app restart)
+      final service2 = LocalMediaService(
+        importService: importService,
+        metadataService: _FakeMetadataService(),
+        getAppSupportDir: () async => supportDir,
+      );
 
-    final recent = await service2.getRecentMedia();
-    expect(recent.length, 1);
-    expect(recent.first.id, item.id);
-    expect(recent.first.fileName, item.fileName);
-    expect(recent.first.thumbnailPath, item.thumbnailPath);
-    expect(recent.first.status, MediaStatus.newItem);
-  });
+      final recent = await service2.getRecentMedia();
+      expect(recent.length, 1);
+      expect(recent.first.id, item.id);
+      expect(recent.first.fileName, item.fileName);
+      expect(recent.first.thumbnailPath, item.thumbnailPath);
+      expect(recent.first.status, MediaStatus.newItem);
+    },
+  );
 
   test(
     'LocalMediaService marks status as error if cached file is missing',

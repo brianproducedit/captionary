@@ -4,7 +4,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
-import '../theme/app_shadows.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../core/constants/app_constants.dart';
@@ -47,8 +46,6 @@ class DonateScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           _buildDirectImpactGrid(context),
-          const SizedBox(height: 32),
-          _buildSignOffBadge(context),
           const SizedBox(height: 16),
           const AdBannerWidget(),
         ],
@@ -71,42 +68,8 @@ class DonateScreen extends ConsumerWidget {
         Column(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12.0,
-                vertical: 6.0,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(9999),
-                border: Border.all(color: AppColors.surfaceContainerHigh),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: AppColors.tertiary,
-                      shape: BoxShape.circle,
-                      boxShadow: [AppShadows.tertiaryGlow],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Open-Source & Independent',
-                      style: Theme.of(context).textTheme.labelMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              width: 96,
-              height: 96,
+              width: 88,
+              height: 88,
               decoration: const BoxDecoration(shape: BoxShape.circle),
               child: ClipOval(
                 child: Image.asset(
@@ -124,21 +87,21 @@ class DonateScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             Text(
-              'Donate to Independent AI Speech',
+              'Support Captionary',
               style: Theme.of(context).textTheme.headlineMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
-              'Help us preserve and digitize native dialects like Shona, isiZulu, and Sepedi for creators everywhere, free from corporate paywalls.',
+              'Keep Captionary free, offline and open source for creators everywhere.',
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: AppColors.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
           ],
         ),
       ],
@@ -164,29 +127,14 @@ class DonateScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Symbols.gate, color: AppColors.primary, size: 20),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  'Web Donation Gateway',
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(color: AppColors.primary, letterSpacing: 1.2),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
           Text(
-            'Fuel Our Infrastructure',
+            'Donate Online',
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
-            'Donate using EcoCash, Paynow, international cards, or crypto through our web portal.',
+            'EcoCash, Paynow, cards or crypto via our web portal.',
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: AppColors.onSurfaceVariant),
           ),
@@ -228,7 +176,7 @@ class DonateScreen extends ConsumerWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  'captionary.ai/donate • Opens in browser',
+                  '${Uri.parse(AppConstants.donateWebUrl).host}${Uri.parse(AppConstants.donateWebUrl).path} • Opens in browser',
                   style: AppTypography.captionCode.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -249,24 +197,25 @@ class DonateScreen extends ConsumerWidget {
           context: context,
           icon: Symbols.cloud_sync,
           iconColor: AppColors.primary,
-          title: 'Cloudflare R2 Bandwidth',
-          description: 'Pays for global edge-distribution of heavy acoustic models to local devices.',
+          title: 'Model Hosting',
+          description:
+              'Covers bandwidth for free offline language model downloads.',
         ),
         const SizedBox(height: 12),
         _buildImpactCard(
           context: context,
           icon: Symbols.tune,
           iconColor: AppColors.secondary,
-          title: 'Dialect Fine-Tuning Compute',
-          description: 'Renting H100 GPU clusters to train new phonetic variations and low-resource accents.',
+          title: 'Dialect Support',
+          description: 'Supports improving accuracy for African and low-resource languages.',
         ),
         const SizedBox(height: 12),
         _buildImpactCard(
           context: context,
           icon: Symbols.lock_open_right,
           iconColor: AppColors.tertiary,
-          title: '100% Free and AGPL-3.0 Licensed',
-          description: 'Guarantees the core app and models will never be locked behind a subscription.',
+          title: 'Open Source (AGPL-3.0)',
+          description: 'Keeps core captioning free without subscriptions.',
         ),
       ],
     );
@@ -318,25 +267,6 @@ class DonateScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSignOffBadge(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Icon(Symbols.favorite, size: 16, color: AppColors.secondary),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            'Crafted for mobile creators everywhere',
-            style: AppTypography.captionCode.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -1,7 +1,7 @@
 # Captionary — Flutter Mobile App
 
 > **100% on-device AI video captioning studio for Android.**
-> Whisper AI transcription, subtitle stylization, and FFmpeg video burn-in — all running natively on your phone with zero cloud dependencies.
+> Whisper AI transcription, subtitle stylization and FFmpeg video burn-in — all running natively on your phone with zero cloud dependencies.
 
 **Current Version:** `1.0.1+2` · **Min Android:** 8.0+ (API 26) · **Flutter:** 3.47.1 · **Dart SDK:** ^3.13.1
 
@@ -17,7 +17,7 @@ flutter pub get
 flutter run --dart-define=BACKEND_MODE=mock
 ```
 
-Mock mode provides synthetic transcription data, in-memory media library, and simulated export progress — ideal for UI development and testing without Whisper or FFmpeg native plugins.
+Mock mode provides synthetic transcription data, in-memory media library and simulated export progress — ideal for UI development and testing without Whisper or FFmpeg native plugins.
 
 ### Production (Real AI — Physical Android Device Required)
 
@@ -46,7 +46,7 @@ flutter build apk --release --dart-define=ADMOB_BANNER_ID=<your_banner_id>
 ### Run Tests & Analysis
 
 ```bash
-flutter test          # 85+ tests across unit, service, and widget suites
+flutter test          # 85+ tests across unit, service and widget suites
 flutter analyze       # Static analysis — currently 0 issues
 ```
 
@@ -177,13 +177,13 @@ Import Video → Extract Audio (FFmpeg) → Detect Language → Check/Download M
     → Transcribe (Whisper, chunked) → Merge Segments → Ready for Styling
 ```
 
-Each stage emits `CaptionPipelineState` updates with typed status enums, progress percentages, and human-readable action descriptions. The pipeline supports cancellation at any stage and enforces a concurrency lock (one pipeline per media ID).
+Each stage emits `CaptionPipelineState` updates with typed status enums, progress percentages and human-readable action descriptions. The pipeline supports cancellation at any stage and enforces a concurrency lock (one pipeline per media ID).
 
 ### FFmpeg Export Service
 
 Video export uses a **two-pass fallback strategy:**
 
-1. **Attempt 1 (ASS):** Burns styled ASS subtitles with custom font directory. Supports variable weight Lexend font, precise positioning, and logo overlay watermark.
+1. **Attempt 1 (ASS):** Burns styled ASS subtitles with custom font directory. Supports variable weight Lexend font, precise positioning and logo overlay watermark.
 2. **Attempt 2 (SRT):** If ASS filter fails (e.g., libass not compiled), falls back to SRT subtitles with `force_style` parameters.
 
 Both passes use:

@@ -40,7 +40,7 @@ This app is a **static** Vite SPA. It does not call a payment API. Put public Ko
 Client routes (`/donate`, `/about`, `/payment-confirmation`, `/support` → `/donate`) need the host to serve `index.html` for unknown paths. Do not add SSR.
 
 - **Netlify / Cloudflare Pages:** `public/_redirects` already contains `/* /index.html 200`.
-- **GitHub Pages:** use a `404.html` copy of `index.html`, or a `hash` router (not used here).
+- **GitHub Pages:** use a `404.html` copy of `index.html` or a `hash` router (not used here).
 - **nginx:** `try_files $uri $uri/ /index.html;`
 - **Apache:** fallback to `index.html` for non-file paths.
 

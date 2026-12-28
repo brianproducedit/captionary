@@ -7,13 +7,13 @@ import '../data/models/subtitle_segment.dart';
 /// Renders a styled subtitle overlay on top of a video canvas.
 ///
 /// Uses [CaptionLayoutSpec] so font sizes, outlines, shadows, padding,
-/// box opacity, colors, and vertical positioning match `AssFileWriter` export
+/// box opacity, colors and vertical positioning match `AssFileWriter` export
 /// output 1:1 across preview and exported resolutions.
 class SubtitleOverlay extends StatelessWidget {
   /// The subtitle segment to display. If null, the overlay is hidden.
   final SubtitleSegment? segment;
 
-  /// The caption style preset controlling font size, opacity, and accent.
+  /// The caption style preset controlling font size, opacity and accent.
   final CaptionStyle style;
 
   /// Index of the word currently being spoken (0-based). If null, no word

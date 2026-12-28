@@ -8,7 +8,7 @@ void main() {
   }
 
   testWidgets(
-    'NotificationPreviewCard renders title, timestamp, body text, and donate button',
+    'NotificationPreviewCard renders title, timestamp, body text and donate button',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         buildTestableWidget(const NotificationPreviewCard()),

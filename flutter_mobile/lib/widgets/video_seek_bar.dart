@@ -8,7 +8,7 @@ import '../providers/player_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
-/// Draggable video seekbar with timestamps, glassmorphic styling, and auto-hide.
+/// Draggable video seekbar with timestamps, glassmorphic styling and auto-hide.
 class VideoSeekBar extends ConsumerStatefulWidget {
   final Duration autoHideDuration;
   final VoidCallback? onUserInteraction;

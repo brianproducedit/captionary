@@ -12,7 +12,7 @@ void main() {
   });
 
   testWidgets(
-    'TranscriptionOptionsSheet displays languages, options, and returns config on confirm',
+    'TranscriptionOptionsSheet displays languages, options and returns config on confirm',
     (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;

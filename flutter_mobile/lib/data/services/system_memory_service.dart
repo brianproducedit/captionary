@@ -58,7 +58,7 @@ class SystemMemoryInfo {
       'rss: ${currentRssMb.toStringAsFixed(1)}MB)';
 }
 
-/// Service providing platform memory metrics, tier categorization, and
+/// Service providing platform memory metrics, tier categorization and
 /// safety guards against out-of-memory (OOM) crashes.
 class SystemMemoryService {
   static const MethodChannel _defaultChannel = MethodChannel(
@@ -236,7 +236,7 @@ class SystemMemoryService {
 
     if (isUnconstrained) {
       // Standard or low-tier devices: cap threads to 2 to prevent thread contention,
-      // extreme thermal throttling, and excessive GGML compute allocations.
+      // extreme thermal throttling and excessive GGML compute allocations.
       return const RamDelegationPlan(
         isDelegated: false,
         chunkDuration: Duration(seconds: 30),

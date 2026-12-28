@@ -134,8 +134,7 @@ class UpgradeProScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'On-device Whisper AI engine. Zero recurring subscription traps. '
-              'Built for creators in Zimbabwe, Africa, and across the globe.',
+              'One-time payment. No subscriptions.',
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: AppColors.onSurfaceVariant, height: 1.4),
               textAlign: TextAlign.center,
@@ -178,7 +177,7 @@ class UpgradeProScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(9999),
                 ),
                 child: Text(
-                  'MOST POPULAR • LIFETIME',
+                  'LIFETIME',
                   style: AppTypography.labelMd.copyWith(
                     color: Colors.black,
                     fontSize: 10,
@@ -205,7 +204,7 @@ class UpgradeProScreen extends ConsumerWidget {
             ),
           ),
           Text(
-            'One-time payment • Lifetime permanent access • No SaaS friction',
+            'One-time payment • Lifetime access',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.onSurfaceVariant),
           ),
@@ -262,7 +261,7 @@ class UpgradeProScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(9999),
                 ),
                 child: Text(
-                  'SINGLE VIRAL EDIT',
+                  '24-HOUR PASS',
                   style: AppTypography.labelMd.copyWith(
                     color: AppColors.primary,
                     fontSize: 10,
@@ -288,16 +287,16 @@ class UpgradeProScreen extends ConsumerWidget {
             ),
           ),
           Text(
-            '24 hours of full watermark removal & 1080p exports via mobile money',
+            '24 hours watermark-free with 1080p exports',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           const Divider(color: AppColors.surfaceContainerHigh),
           const SizedBox(height: 12),
-          _buildCheckFeature('Watermark & logo removal for 24 hours'),
-          _buildCheckFeature('1080p exports for single viral TikToks/Reels'),
-          _buildCheckFeature('Instant mobile money activation via Sync Code'),
+          _buildCheckFeature('No watermark for 24 hours'),
+          _buildCheckFeature('1080p exports'),
+          _buildCheckFeature('Mobile money activation'),
           const SizedBox(height: 20),
           GhostPillButton(
             label: isCurrent ? 'Pass Active' : 'Get 24-Hour Pass (Coming Soon)',
@@ -345,7 +344,7 @@ class UpgradeProScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(9999),
                 ),
                 child: Text(
-                  'CURRENT ACTIVE',
+                  'CURRENT PLAN',
                   style: AppTypography.labelMd.copyWith(
                     color: AppColors.secondary,
                     fontSize: 10,
@@ -371,19 +370,17 @@ class UpgradeProScreen extends ConsumerWidget {
             ),
           ),
           Text(
-            'Free on-device transcription with organic viral watermark',
+            'On-device captions with watermark',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           const Divider(color: AppColors.surfaceContainerHigh),
           const SizedBox(height: 12),
-          _buildCheckFeature('Unlimited captions with local Whisper AI'),
-          _buildCheckFeature('720p HD video export'),
-          _buildCheckFeature(
-            'Mandatory "Captioned by Captionary" watermark + logo',
-          ),
-          _buildCheckFeature('99+ offline languages supported'),
+          _buildCheckFeature('Unlimited offline captions'),
+          _buildCheckFeature('720p HD export'),
+          _buildCheckFeature('Includes Captionary watermark'),
+          _buildCheckFeature('99+ offline languages'),
         ],
       ),
     );
@@ -413,7 +410,7 @@ class UpgradeProScreen extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Zero-Friction Anonymous Identity',
+                  'Device ID',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.allWhite,
@@ -424,7 +421,7 @@ class UpgradeProScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'No email or password signup required. Your entitlements are bound to your secure Device ID and unlocked via our Google Play compliant Web Sync Code system.',
+            'Used to link purchases to this device without an account.',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.onSurfaceVariant, height: 1.4),
           ),
@@ -491,7 +488,7 @@ class UpgradeProScreen extends ConsumerWidget {
           color: AppColors.onSurfaceVariant,
         ),
         label: Text(
-          'Restore Mobile Money Purchase',
+          'Restore Purchase',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: AppColors.onSurfaceVariant,
             decoration: TextDecoration.underline,
@@ -507,7 +504,7 @@ class UpgradeProScreen extends ConsumerWidget {
                 style: TextStyle(color: AppColors.allWhite),
               ),
               content: const Text(
-                'Once the payment gateway is live, you can enter your mobile money phone number (EcoCash, Innbucks) and transaction reference to re-link entitlement to this device.',
+                'Purchase restore will be available once checkout goes live.',
                 style: TextStyle(color: AppColors.onSurfaceVariant),
               ),
               actions: [

@@ -55,7 +55,7 @@ void main() {
       );
     });
 
-    test('local mode switches export, media, audio extraction, transcription, language, and player', () {
+    test('local mode switches export, media, audio extraction, transcription, language and player', () {
       final container = ProviderContainer(
         overrides: [backendModeProvider.overrideWithValue(BackendMode.local)],
       );
@@ -81,7 +81,7 @@ void main() {
       );
     });
 
-    test('real mode switches export, media, audio extraction, transcription, language, and player', () {
+    test('real mode switches export, media, audio extraction, transcription, language and player', () {
       final container = ProviderContainer(
         overrides: [backendModeProvider.overrideWithValue(BackendMode.real)],
       );

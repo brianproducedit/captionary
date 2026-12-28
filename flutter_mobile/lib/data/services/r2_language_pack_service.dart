@@ -19,7 +19,7 @@ import '../models/language_pack.dart';
 import 'language_pack_service.dart';
 
 /// Production language pack service that fetches catalogs from Cloudflare R2,
-/// supports resumable Range downloads via Dio, validates SHA256 hashes, and
+/// supports resumable Range downloads via Dio, validates SHA256 hashes and
 /// safely manages model persistence and storage accounting on-device.
 class R2LanguagePackService implements LanguagePackService {
   final Dio _dio;
@@ -616,7 +616,7 @@ class R2LanguagePackService implements LanguagePackService {
   @override
   Future<LanguagePack> getActiveLanguage() async {
     final langs = await getAvailableLanguages();
-    // Default to 'en' or first installed, or first available
+    // Default to 'en' or first installed or first available
     final installed = langs.where(
       (l) =>
           l.status == LanguagePackStatus.installed ||

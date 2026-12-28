@@ -173,13 +173,18 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
           right: 16.0,
         ),
         children: [
-          _buildHeroImportCard(context),
-          const SizedBox(height: AppSpacing.spaceMd),
-          recentMediaAsync.maybeWhen(
-            data: (items) => _buildQuickStats(context, items.length),
-            orElse: () => const SizedBox.shrink(),
-          ),
-          const SizedBox(height: AppSpacing.spaceMd),
+          if (recentMediaAsync.maybeWhen(
+            data: (items) => items.isNotEmpty,
+            orElse: () => false,
+          )) ...[
+            _buildHeroImportCard(context),
+            const SizedBox(height: AppSpacing.spaceMd),
+            recentMediaAsync.maybeWhen(
+              data: (items) => _buildQuickStats(context, items.length),
+              orElse: () => const SizedBox.shrink(),
+            ),
+            const SizedBox(height: AppSpacing.spaceMd),
+          ],
           DonateBanner(onTap: () => context.go('/donate')),
           const SizedBox(height: AppSpacing.spaceMd),
           _buildSectionHeader(context, recentMediaAsync),
@@ -223,7 +228,7 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Import MP4, MOV, or MKV. Audio is extracted on device.',
+              'MP4, MOV, or MKV · Processed on device',
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: AppColors.onSurfaceVariant),
             ),
@@ -249,12 +254,6 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
           '$itemCount in library',
           Symbols.video_library,
           AppColors.primary,
-        ),
-        _buildStatPill(
-          context,
-          'Offline ready',
-          Symbols.wifi_off,
-          AppColors.tertiary,
         ),
       ],
     );

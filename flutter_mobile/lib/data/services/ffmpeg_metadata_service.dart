@@ -16,7 +16,11 @@ class FFmpegMetadataService {
     }
 
     final streams = information.getStreams();
+    // `resolution` is rotation-adjusted display dimensions for UI display.
+    // `rawResolution` preserves unrotated stream dimensions for pipelines
+    // like `VideoExportGeometry.resolve` that apply rotation themselves.
     String resolution = 'Unknown';
+    String rawResolution = 'Unknown';
     int rotationDegrees = 0;
     if (streams.isNotEmpty) {
       for (final stream in streams) {
@@ -28,6 +32,7 @@ class FFmpegMetadataService {
                 stream.getAllProperties(),
               );
           if (width != null && height != null) {
+            rawResolution = '${width}x$height';
             final swap = rotationDegrees == 90 || rotationDegrees == 270;
             final displayW = swap ? height : width;
             final displayH = swap ? width : height;
@@ -60,6 +65,7 @@ class FFmpegMetadataService {
     return {
       'duration': duration,
       'resolution': resolution,
+      'rawResolution': rawResolution,
       'rotation': rotationDegrees,
       'sizeBytes': fileSizeBytes,
     };

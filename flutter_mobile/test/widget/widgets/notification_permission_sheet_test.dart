@@ -8,7 +8,7 @@ void main() {
   }
 
   testWidgets(
-    'NotificationPermissionSheet renders title, body, and action buttons',
+    'NotificationPermissionSheet renders title, body and action buttons',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         buildTestableWidget(const NotificationPermissionSheet()),

@@ -50,7 +50,7 @@ Options:
 
 Each model file must have a sidecar file named <model>.bin.json containing
 language_codes, display_name, quantization, bundled, min_android_sdk,
-recommended_ram_gb, license, and source_url.`);
+recommended_ram_gb, license and source_url.`);
 }
 
 function parseArgs(argv) {
@@ -294,7 +294,7 @@ async function upload(options, manifest, models) {
         }));
       } catch (uploadErr) {
         // Abort the multipart upload on failure to avoid orphaned parts
-        await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: model.file, UploadId })).catch(() => {});
+        await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: model.file, UploadId })).catch(() => { });
         throw uploadErr;
       }
     }

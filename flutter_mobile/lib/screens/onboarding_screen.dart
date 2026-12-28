@@ -22,21 +22,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   final List<Map<String, dynamic>> _pages = [
     {
-      'title': 'Stunning Captions.',
+      'title': 'Auto Captions.',
       'subtitle': 'Zero Effort.',
-      'body': 'Automatically generate perfectly timed, aesthetic captions for your videos using advanced AI.',
+      'body': 'Generate accurate, styled subtitles for your videos right on your phone.',
       'icon': Symbols.closed_caption,
     },
     {
-      'title': 'Liquid Glass.',
-      'subtitle': 'Premium Design.',
-      'body': 'Enjoy a smooth, futuristic interface designed to keep you focused on your creativity.',
-      'icon': Symbols.format_paint,
+      'title': '100% Private.',
+      'subtitle': 'Works Offline.',
+      'body': 'Your videos never leave your device. No cloud uploads required.',
+      'icon': Symbols.wifi_off,
     },
     {
       'title': 'Ready to Share.',
       'subtitle': 'In Seconds.',
-      'body': 'Export and share directly to your favorite platforms with a single tap.',
+      'body': 'Export with burned-in captions or SRT/VTT/ASS files in one tap.',
       'icon': Symbols.rocket_launch,
     },
   ];

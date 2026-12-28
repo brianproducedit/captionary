@@ -1,4 +1,4 @@
-/** Public client configuration. Never put payment Integration IDs, API keys, or R2 upload secrets here. */
+/** Public client configuration. Never put payment Integration IDs, API keys or R2 upload secrets here. */
 export const publicConfig = {
   donateWebUrl: 'https://captionary.co.zw/donate',
   /** Set to a public Ko-fi page when one exists. Empty = rail disabled. */

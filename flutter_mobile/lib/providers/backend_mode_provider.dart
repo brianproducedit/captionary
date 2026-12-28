@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Backend mode determines which service implementations are wired.
 ///
 /// - [real]: Real production services with Cloudflare R2 catalog and downloads,
-///   on-device Whisper transcription, FFmpeg export, and native media import. Default.
+///   on-device Whisper transcription, FFmpeg export and native media import. Default.
 /// - [local]: Same as real.
 /// - [mock]: In-memory fake/seed data for testing.
 ///

@@ -42,12 +42,12 @@ const navItems: NavItem[] = [
 
 export const DesktopNavbar: React.FC = () => {
   const location = useLocation();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  // Close mobile menu on route change
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [location.pathname]);
+  // Track menu state together with route so navigation closes it without setState-in-effect.
+  const [menuRoute, setMenuRoute] = useState<string | null>(null);
+  const isMobileMenuOpen = menuRoute === location.pathname;
+  const closeMobileMenu = () => setMenuRoute(null);
+  const toggleMobileMenu = () =>
+    setMenuRoute((prev) => (prev === location.pathname ? null : location.pathname));
 
   // Lock body scroll when mobile menu is open
   useEffect(() => {
@@ -65,7 +65,7 @@ export const DesktopNavbar: React.FC = () => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isMobileMenuOpen) {
-        setIsMobileMenuOpen(false);
+        setMenuRoute(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -195,7 +195,7 @@ export const DesktopNavbar: React.FC = () => {
             {/* Mobile Hamburger Toggle Button */}
             <button
               type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={toggleMobileMenu}
               aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={isMobileMenuOpen}
               className="md:hidden flex items-center justify-center w-10 h-10 rounded-full border transition-all cursor-pointer"
@@ -222,7 +222,7 @@ export const DesktopNavbar: React.FC = () => {
       {isMobileMenuOpen && (
         <div
           role="presentation"
-          onClick={() => setIsMobileMenuOpen(false)}
+          onClick={closeMobileMenu}
           className="fixed inset-0 top-16 sm:top-20 z-40 bg-black/80 backdrop-blur-md md:hidden transition-opacity duration-300"
         />
       )}
@@ -247,7 +247,7 @@ export const DesktopNavbar: React.FC = () => {
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={closeMobileMenu}
                   className="flex items-center justify-between p-3 rounded-2xl transition-all"
                   style={{
                     backgroundColor: active
@@ -316,7 +316,7 @@ export const DesktopNavbar: React.FC = () => {
           <div className="pt-2 border-t flex flex-col gap-2.5" style={{ borderColor: 'rgba(64, 71, 82, 0.3)' }}>
             <NavLink
               to="/download"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={closeMobileMenu}
               className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-full font-bold text-sm transition-transform active:scale-95 shadow-lg"
               style={{
                 backgroundImage:

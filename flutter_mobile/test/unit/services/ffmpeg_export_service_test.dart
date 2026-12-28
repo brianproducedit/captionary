@@ -106,7 +106,7 @@ void main() {
     } catch (_) {}
   });
 
-  test('escapeFilterPath escapes backslashes, colons, and single quotes', () {
+  test('escapeFilterPath escapes backslashes, colons and single quotes', () {
     expect(
       FfmpegExportService.escapeFilterPath(
         r'C:\Program Files\sub'
@@ -198,7 +198,12 @@ void main() {
     expect(executedCommand, isNotNull);
     expect(executedCommand, contains('-vf "ass='));
     expect(executedCommand, contains(':fontsdir='));
-    expect(executedCommand, contains('-f mp4 "$outputPath.part"'));
+    expect(
+      executedCommand,
+      contains(
+        '-f mp4 ${FfmpegExportService.quoteCommandPath('$outputPath.part')}',
+      ),
+    );
 
     // Verify metadata was resolved
     expect(events.any((e) => e.resolution == '720x1280'), isTrue);
@@ -321,6 +326,58 @@ void main() {
     final finalFile = File(outputPath);
     expect(partFile.existsSync(), isFalse);
     expect(finalFile.existsSync(), isFalse);
+  });
+
+  test('buildSrtForceStyle maps custom Y to top/bottom alignment so MarginV applies', () {
+    final upper = FfmpegExportService.buildSrtForceStyle(
+      style: style.copyWith(
+        position: SubtitlePosition.custom,
+        textAlign: CaptionTextAlign.center,
+        customY: -0.6, // centerY = 0.2 -> upper half -> Alignment=8
+      ),
+      outWidth: 720,
+      outHeight: 1280,
+    );
+    expect(upper, contains('Alignment=8'));
+    expect(upper, contains('MarginV=256'));
+
+    final lower = FfmpegExportService.buildSrtForceStyle(
+      style: style.copyWith(
+        position: SubtitlePosition.custom,
+        textAlign: CaptionTextAlign.right,
+        customY: 0.6, // centerY = 0.8 -> lower half -> Alignment=3
+      ),
+      outWidth: 720,
+      outHeight: 1280,
+    );
+    expect(lower, contains('Alignment=3'));
+    expect(lower, contains('MarginV=256'));
+  });
+
+  test('buildSrtForceStyle maps custom Y to top/bottom alignment so MarginV applies', () {
+    final upper = FfmpegExportService.buildSrtForceStyle(
+      style: style.copyWith(
+        position: SubtitlePosition.custom,
+        textAlign: CaptionTextAlign.center,
+        customY: -0.6, // centerY = 0.2 -> upper half -> Alignment=8
+      ),
+      outWidth: 720,
+      outHeight: 1280,
+    );
+    expect(upper, contains('Alignment=8'));
+    expect(upper, contains('MarginV=256'));
+
+    final lower = FfmpegExportService.buildSrtForceStyle(
+      style: style.copyWith(
+        position: SubtitlePosition.custom,
+        textAlign: CaptionTextAlign.right,
+        customY: 0.6, // centerY = 0.8 -> lower half -> Alignment=3
+      ),
+      outWidth: 720,
+      outHeight: 1280,
+    );
+    expect(lower, contains('Alignment=3'));
+    expect(lower, contains('MarginV=256'));
   });
 
   test(

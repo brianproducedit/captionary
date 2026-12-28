@@ -75,7 +75,7 @@ export const PaymentConfirmation: React.FC = () => {
                 color: 'var(--color-on-surface-variant)',
               }}
             >
-              This static site cannot confirm, verify, or settle a donation. If you completed checkout in another tab,
+              This static site cannot confirm, verify or settle a donation. If you completed checkout in another tab,
               thank you — we will not show a fabricated receipt here.
             </p>
           </div>

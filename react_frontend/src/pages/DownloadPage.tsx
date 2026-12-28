@@ -285,7 +285,7 @@ export const DownloadPage: React.FC = () => {
               badge="Emulators & ChromeOS"
               badgeColor="var(--color-secondary)"
               size={x86Asset?.sizeFormatted || '~48 MB'}
-              description="For Android Studio emulators, ChromeOS Chromebooks, and Intel/AMD PC hardware running Android."
+              description="For Android Studio emulators, ChromeOS Chromebooks and Intel/AMD PC hardware running Android."
               downloadUrl={x86Asset?.downloadUrl || `${publicConfig.githubReleasesUrl}/latest/download/app-x86_64-release.apk`}
               fileName={x86Asset?.name || 'app-x86_64-release.apk'}
               abi="x86_64"
@@ -425,7 +425,7 @@ export const DownloadPage: React.FC = () => {
               step="4"
               icon="rocket_launch"
               title="Install & Launch"
-              description="Return to the installer, tap 'Install', and open Captionary. You're ready to caption videos offline!"
+              description="Return to the installer, tap 'Install' and open Captionary. You're ready to caption videos offline!"
             />
           </div>
 

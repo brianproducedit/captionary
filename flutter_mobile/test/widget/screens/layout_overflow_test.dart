@@ -85,9 +85,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Donate to Independent AI Speech'), findsOneWidget);
-    expect(find.text('Web Donation Gateway'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Cloudflare R2 Bandwidth'), 100);
-    expect(find.text('Cloudflare R2 Bandwidth'), findsOneWidget);
+    expect(find.text('Support Captionary'), findsOneWidget);
+    expect(find.text('Donate Online'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Model Hosting'), 100);
+    expect(find.text('Model Hosting'), findsOneWidget);
   });
 }

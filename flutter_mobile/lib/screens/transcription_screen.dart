@@ -128,8 +128,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen>
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 10),
-        if (widget.modelQuality != null ||
-            (state.currentAction?.contains('RAM Delegation') ?? false)) ...[
+        if (widget.modelQuality != null) ...[
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
@@ -145,9 +144,7 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen>
                 const Icon(Symbols.memory, size: 14, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Text(
-                  widget.modelQuality != null
-                      ? 'Whisper ${(widget.modelQuality ?? "").toUpperCase()} · RAM Optimized'
-                      : 'RAM Delegation Active · Auto-Managed',
+                  'Whisper ${widget.modelQuality!.toUpperCase()}',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w600,

@@ -148,7 +148,7 @@ class _CaptionaryAppState extends ConsumerState<CaptionaryApp> {
             return '/pro';
           },
         ),
-        GoRoute(path: '/support', redirect: (context, state) => '/pro'),
+        GoRoute(path: '/support', redirect: (context, state) => '/donate'),
         GoRoute(
           path: '/export',
           pageBuilder: (context, state) => CustomTransitionPage(

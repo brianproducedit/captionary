@@ -119,7 +119,7 @@ class StorageService {
     return total;
   }
 
-  /// Calculates real storage used across temp audio, media cache, thumbnails, and models.
+  /// Calculates real storage used across temp audio, media cache, thumbnails and models.
   /// Includes both app-internal and public Download/Captionary/models directories on Android.
   /// Returns size in gigabytes (GB).
   Future<double> getStorageUsedGB() async {
@@ -134,22 +134,35 @@ class StorageService {
     final audioBytes = await _calculateDirectorySize(audioDir);
     final mediaBytes = await _calculateDirectorySize(mediaDir);
     final thumbBytes = await _calculateDirectorySize(thumbDir);
-    final modelsBytes = await _calculateDirectorySize(modelsDir);
 
-    // Also account for models stored in the public downloads directory
-    // (survives app uninstallation on Android)
-    int publicModelsBytes = 0;
+    // Account for all possible model directories without double-counting:
+    // app support, path_provider downloads dir and legacy public Download path.
+    final countedModelDirs = <String>{p.canonicalize(modelsDir.path)};
+    int modelsBytes = await _calculateDirectorySize(modelsDir);
+
     if (!kIsWeb && Platform.isAndroid) {
-      final publicModelsDir = Directory(
-        '/storage/emulated/0/Download/Captionary/models',
-      );
-      if (publicModelsDir.path != modelsDir.path) {
-        publicModelsBytes = await _calculateDirectorySize(publicModelsDir);
+      final candidateDirs = <Directory>[
+        Directory('/storage/emulated/0/Download/Captionary/models'),
+      ];
+      try {
+        final dl = await getDownloadsDirectory();
+        if (dl != null) {
+          candidateDirs.insert(
+            0,
+            Directory(p.join(dl.path, 'Captionary', 'models')),
+          );
+        }
+      } catch (_) {}
+
+      for (final dir in candidateDirs) {
+        final canonical = p.canonicalize(dir.path);
+        if (countedModelDirs.add(canonical)) {
+          modelsBytes += await _calculateDirectorySize(dir);
+        }
       }
     }
 
-    final totalBytes =
-        audioBytes + mediaBytes + thumbBytes + modelsBytes + publicModelsBytes;
+    final totalBytes = audioBytes + mediaBytes + thumbBytes + modelsBytes;
     return totalBytes / (1024 * 1024 * 1024);
   }
 

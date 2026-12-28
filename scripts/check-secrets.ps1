@@ -1,21 +1,36 @@
 [CmdletBinding()]
-param()
+param(
+  [switch]$ScanAll
+)
 
 $ErrorActionPreference = 'Stop'
 
-$paths = @(
-  (git diff --cached --name-only)
-  (git diff --name-only)
-  (git ls-files --others --exclude-standard)
-) | Where-Object { $_ } | Sort-Object -Unique
+if ($ScanAll) {
+  $paths = @(git ls-files)
+} else {
+  $changed = @(
+    (git diff --cached --name-only --diff-filter=ACMRT)
+    (git diff --name-only --diff-filter=ACMRT)
+    (git ls-files --others --exclude-standard)
+  ) | Where-Object { $_ } | Sort-Object -Unique
 
-$blockedPathPattern = '(^|/)(\.env(?:\.[^/]+)?|.*\.(pem|key|p12|jks|keystore))$'
-$blockedContentPattern = 'BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|R2_SECRET_ACCESS_KEY\s*=\s*(?!replace-with-)'
+  if ($changed.Count -gt 0) {
+    $paths = $changed
+  } else {
+    # Fallback for clean CI push checkouts where diff is empty
+    $paths = @(git ls-files)
+  }
+}
+
+$blockedPathPattern = '(^|/)(\.env(?:\.[^/]+)?|.*\.(pem|key|p12|jks|keystore)|key\.properties)$'
+$allowedEnvFiles = '(^|/)(\.env\.example|\.env\.development)$'
+$blockedContentPattern = 'BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|R2_SECRET_ACCESS_KEY\s*=\s*(?!replace-with-|your-|<|$)|R2_S3_API_KEY\s*=\s*(?!replace-with-|your-|<|$)'
 $violations = @()
 
 foreach ($path in $paths) {
-  $normalizedPath = $path.Replace('\\', '/')
-  if ($normalizedPath -match $blockedPathPattern -and $normalizedPath -notmatch '(^|/)\.env\.example$') {
+  if (-not $path) { continue }
+  $normalizedPath = $path.Replace('\', '/')
+  if ($normalizedPath -match $blockedPathPattern -and $normalizedPath -notmatch $allowedEnvFiles) {
     $violations += "credential-like path: $normalizedPath"
     continue
   }

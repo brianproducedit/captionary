@@ -3,7 +3,6 @@
 .env.*
 !.env.example
 !.env.development
-!.env.production
 *.pem
 *.key
 *.p12

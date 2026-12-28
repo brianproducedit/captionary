@@ -17,7 +17,7 @@ void main() {
       targetPlatform: 'tiktok',
     );
 
-    test('scales proportionally from 360px preview to 720p, 1080p, and 4K', () {
+    test('scales proportionally from 360px preview to 720p, 1080p and 4K', () {
       final preview = CaptionLayoutSpec.fromStyle(
         baseStyle,
         canvasWidth: 360,

@@ -4,7 +4,7 @@
   "name": "Captionary v1.0.1 — Offline AI Speech Studio",
   "publishedAt": "2026-09-21T08:37:53.381Z",
   "htmlUrl": "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/v1.0.1",
-  "body": "### What's New in Captionary v1.0.1\n\n- **100% On-Device AI Captioning:** Whisper AI transcription running natively on your Android device with zero cloud audio uploads.\n- **Studio & Subtitle Stylization:** Timeline editing, customizable ASS/SRT subtitles, TikTok Bold & IG Highlight presets, and real-time preview.\n- **Direct Video Burn-in:** Hardware-accelerated video export with styled subtitles directly embedded.\n- **Multi-language Support:** Downloadable offline language packs cached locally from R2.\n- **Android Release & WorkManager Stability:** Hardened ProGuard rules and WorkDatabase initialization for seamless Android 8.0+ release execution.",
+  "body": "### What's New in Captionary v1.0.1\n\n- **100% On-Device AI Captioning:** Whisper AI transcription running natively on your Android device with zero cloud audio uploads.\n- **Studio & Subtitle Stylization:** Timeline editing, customizable ASS/SRT subtitles, TikTok Bold & IG Highlight presets and real-time preview.\n- **Direct Video Burn-in:** Hardware-accelerated video export with styled subtitles directly embedded.\n- **Multi-language Support:** Downloadable offline language packs cached locally from R2.\n- **Android Release & WorkManager Stability:** Hardened ProGuard rules and WorkDatabase initialization for seamless Android 8.0+ release execution.",
   "assets": [
     {
       "name": "app-release.apk",
@@ -36,7 +36,7 @@
       "size": 71397959,
       "abi": "x86_64",
       "label": "x86_64 (Emulators/PC)",
-      "description": "For Android emulators, ChromeOS Chromebooks, and Intel-powered devices."
+      "description": "For Android emulators, ChromeOS Chromebooks and Intel-powered devices."
     },
     {
       "name": "SHA256SUMS.txt",

@@ -492,7 +492,7 @@ class _StylizationSheetState extends ConsumerState<StylizationSheet> {
             ),
             child: Text(
               'Applied at video export (ASS burn-in). Bounce, minimal fade, '
-              'karaoke sweep, and word highlight render directly onto your '
+              'karaoke sweep and word highlight render directly onto your '
               'exported MP4 using evenly timed segment words.',
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: AppColors.onSurface, height: 1.4),

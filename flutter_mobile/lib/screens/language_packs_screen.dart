@@ -69,12 +69,10 @@ class _LanguagePacksScreenState extends ConsumerState<LanguagePacksScreen>
             bottom: AppSpacing.bottomNavClearance,
           ),
           children: [
-            _buildPageHeader(context, ref),
             if (ref.watch(isCatalogStaleProvider)) ...[
-              const SizedBox(height: 12),
               _buildOfflineBanner(context),
+              const SizedBox(height: 16),
             ],
-            const SizedBox(height: 20),
             _buildDeviceCapabilityCard(context, ref),
             const SizedBox(height: 24),
             _buildSearchInput(context),
@@ -95,55 +93,6 @@ class _LanguagePacksScreenState extends ConsumerState<LanguagePacksScreen>
         ),
       ),
       bottomNavigationBar: const BottomNavBar(currentIndex: 1),
-    );
-  }
-
-  Widget _buildPageHeader(BuildContext context, WidgetRef ref) {
-    final isStale = ref.watch(isCatalogStaleProvider);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'AI Models',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Download Whisper models from R2',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.onSurfaceVariant),
-            ),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(9999),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                isStale ? Symbols.cloud_off : Symbols.cloud_sync,
-                size: 16,
-                color: isStale ? AppColors.attentionYellow : AppColors.primary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                isStale ? 'Offline' : 'R2 Sync',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: isStale
-                      ? AppColors.attentionYellow
-                      : AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
@@ -398,7 +347,6 @@ class _LanguagePacksScreenState extends ConsumerState<LanguagePacksScreen>
 
   Widget _buildStorageSummary(BuildContext context, WidgetRef ref) {
     final asyncLangs = ref.watch(availableLanguagesProvider);
-    final memInfo = ref.watch(systemMemoryInfoProvider).asData?.value;
 
     return Container(
       padding: const EdgeInsets.all(20.0),
@@ -407,68 +355,27 @@ class _LanguagePacksScreenState extends ConsumerState<LanguagePacksScreen>
         borderRadius: BorderRadius.circular(24.0),
         border: Border.all(color: AppColors.surfaceContainerHigh),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (memInfo != null) ...[
-            Row(
-              children: [
-                Icon(
-                  memInfo.tier == DeviceRamTier.low
-                      ? Symbols.warning
-                      : Symbols.memory,
-                  size: 18,
-                  color: memInfo.tier == DeviceRamTier.low
-                      ? AppColors.attentionYellow
-                      : AppColors.primary,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  switch (memInfo.tier) {
-                    DeviceRamTier.low => 'Low RAM Tier (<4GB)',
-                    DeviceRamTier.standard => 'Standard RAM Tier (4–6GB)',
-                    DeviceRamTier.high => 'High RAM Tier (≥6GB)',
-                  },
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: memInfo.tier == DeviceRamTier.low
-                        ? AppColors.attentionYellow
-                        : AppColors.onSurface,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '${memInfo.totalRamGb.toStringAsFixed(1)}GB Total • ${memInfo.availableRamGb.toStringAsFixed(1)}GB Free',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.onSurfaceVariant),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
-          asyncLangs.when(
-            data: (langs) {
-              double usedStorageGB = 2.0; // Base system size
-              for (var lang in langs) {
-                if (lang.status == LanguagePackStatus.installed ||
-                    lang.status == LanguagePackStatus.bundled) {
-                  usedStorageGB += lang.sizeBytes / 1000000000;
-                } else if (lang.status == LanguagePackStatus.downloading) {
-                  usedStorageGB +=
-                      (lang.sizeBytes * lang.downloadProgress) / 1000000000;
-                }
-              }
+      child: asyncLangs.when(
+        data: (langs) {
+          double usedStorageGB = 2.0; // Base system size
+          for (var lang in langs) {
+            if (lang.status == LanguagePackStatus.installed ||
+                lang.status == LanguagePackStatus.bundled) {
+              usedStorageGB += lang.sizeBytes / 1000000000;
+            } else if (lang.status == LanguagePackStatus.downloading) {
+              usedStorageGB +=
+                  (lang.sizeBytes * lang.downloadProgress) / 1000000000;
+            }
+          }
 
-              return DownloadProgressBar(
-                packs: langs,
-                totalStorageGB: 10.0,
-                usedStorageGB: usedStorageGB,
-              );
-            },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => const SizedBox(),
-          ),
-        ],
+          return DownloadProgressBar(
+            packs: langs,
+            totalStorageGB: 10.0,
+            usedStorageGB: usedStorageGB,
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => const SizedBox(),
       ),
     );
   }

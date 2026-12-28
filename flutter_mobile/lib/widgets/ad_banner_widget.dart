@@ -7,7 +7,7 @@ import '../data/services/ad_service.dart';
 import '../theme/app_colors.dart';
 
 /// Renders a real payable Google AdMob banner on mobile devices
-/// with a graceful fallback for offline, desktop, and test environments.
+/// with a graceful fallback for offline, desktop and test environments.
 class AdBannerWidget extends ConsumerStatefulWidget {
   static const double defaultHeight = 60.0;
   static const String placeholderLabel = 'Ad Space';

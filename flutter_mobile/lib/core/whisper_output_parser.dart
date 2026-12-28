@@ -5,7 +5,7 @@ import 'package:whisper_flutter_new/whisper_flutter_new.dart';
 import '../data/models/subtitle_segment.dart';
 
 /// Parses raw Whisper output or WhisperTranscribeSegments into normalized
-/// SubtitleSegments with offset adjustments, interval clamping, and overlap merging.
+/// SubtitleSegments with offset adjustments, interval clamping and overlap merging.
 class WhisperOutputParser {
   /// Regular expression to match timestamps in standard Whisper / VTT / SRT formats:
   /// Examples:
@@ -16,7 +16,7 @@ class WhisperOutputParser {
     r'(?:\[)?(?:(\d{1,2}):)?(\d{2}):(\d{2})[\.,](\d{3})\s*-->\s*(?:(\d{1,2}):)?(\d{2}):(\d{2})[\.,](\d{3})(?:\])?\s*(.*)',
   );
 
-  /// Regular expression to match common Whisper non-speech tags in brackets, parentheses, or asterisks:
+  /// Regular expression to match common Whisper non-speech tags in brackets, parentheses or asterisks:
   /// Examples:
   ///   [speaking foreign language], [foreign speech], [foreign language]
   ///   (speaking foreign language), (music), *music*, [applause], [laughter]
@@ -57,7 +57,7 @@ class WhisperOutputParser {
   /// - Discards text that is solely a non-speech placeholder (e.g. `speaking foreign language`).
   /// - Collapses repeated stutter loops.
   /// - Collapses multiple spaces.
-  /// Returns cleaned string, or empty string if text has no spoken content.
+  /// Returns cleaned string or empty string if text has no spoken content.
   static String cleanSegmentText(String rawText) {
     var text = rawText.trim();
     if (text.isEmpty) return '';

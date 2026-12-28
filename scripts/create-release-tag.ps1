@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Bumps the Captionary mobile app version, commits, creates a git release tag, and pushes to trigger GitHub CI/CD.
+    Bumps the Captionary mobile app version, commits, creates a git release tag and pushes to trigger GitHub CI/CD.
 
 .DESCRIPTION
     This script streamlines creating new releases for Captionary without a Google Play Developer account.
     Pushing the tag triggers .github/workflows/release.yml to build universal and split APKs, generate
-    SHA256 checksums, and publish them to GitHub Releases for direct visitor download.
+    SHA256 checksums and publish them to GitHub Releases for direct visitor download.
 
 .PARAMETER Version
     The semver version string to release (e.g. 1.0.0). Do NOT prefix with 'v'.

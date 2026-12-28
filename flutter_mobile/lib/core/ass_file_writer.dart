@@ -8,8 +8,8 @@ import 'watermark_renderer.dart';
 /// Pure generator for Advanced SubStation Alpha (.ass v4.00+) subtitles.
 ///
 /// Consumes [CaptionLayoutSpec] so font sizes, outlines, shadows, margins,
-/// box opacity/color, anchor positions, and word animations stay aligned with
-/// the Flutter studio preview across 720p, 1080p, and 4K outputs.
+/// box opacity/color, anchor positions and word animations stay aligned with
+/// the Flutter studio preview across 720p, 1080p and 4K outputs.
 class AssFileWriter {
   /// Converts a Flutter [Color] to ASS `&HAABBGGRR` format.
   ///

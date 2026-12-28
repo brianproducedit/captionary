@@ -1,7 +1,7 @@
 # Captionary
 
 > **Privacy-first, 100% on-device AI video captioning and subtitling studio for creators worldwide.**
-> Built with Flutter (Android mobile app), React 19 (web portal), and Cloudflare R2 (serverless AI model CDN).
+> Built with Flutter (Android mobile app), React 19 (web portal) and Cloudflare R2 (serverless AI model CDN).
 
 [![CI](https://github.com/brianproducedit/captionary/actions/workflows/ci.yml/badge.svg)](https://github.com/brianproducedit/captionary/actions/workflows/ci.yml)
 [![Release APK](https://github.com/brianproducedit/captionary/actions/workflows/release.yml/badge.svg)](https://github.com/brianproducedit/captionary/actions/workflows/release.yml)
@@ -14,12 +14,12 @@
 
 ## 📱 Download the Android Mobile App
 
-Captionary is 100% open source and distributed directly via APK releases hosted on Cloudflare R2 and mirrored on GitHub Releases. **No Google Play Store account, fees, or device surveillance required.**
+Captionary is 100% open source and distributed directly via APK releases hosted on Cloudflare R2 and mirrored on GitHub Releases. **No Google Play Store account, fees or device surveillance required.**
 
 | Download Source | Link | Description |
 |---|---|---|
 | 🌐 **Web Download Portal** | [captionary.co.zw/download](https://captionary.brianproducedit.workers.dev/) | Live download page with automatic update detection, device tier guide & installation steps |
-| 📦 **GitHub Releases** | [github.com/brianproducedit/captionary/releases](https://github.com/brianproducedit/captionary/releases/latest) | Direct APK downloads, checksums, and changelogs |
+| 📦 **GitHub Releases** | [github.com/brianproducedit/captionary/releases](https://github.com/brianproducedit/captionary/releases/latest) | Direct APK downloads, checksums and changelogs |
 
 ### Available APK Packages
 
@@ -28,14 +28,14 @@ Captionary is 100% open source and distributed directly via APK releases hosted 
 | **`app-release.apk`** | **Universal** (all CPU types) | ~194 MB | **Recommended for all users**. Installs on 100% of Android phones. |
 | **`app-arm64-v8a-release.apk`** | ARM 64-bit (`arm64-v8a`) | ~64 MB | Smaller file size, optimized for modern Android smartphones (2017+). |
 | **`app-armeabi-v7a-release.apk`** | ARM 32-bit (`armeabi-v7a`) | ~78 MB | For older or entry-level 32-bit Android phones. |
-| **`app-x86_64-release.apk`** | Intel/AMD 64-bit (`x86_64`) | ~72 MB | For Android emulators, ChromeOS Chromebooks, and PC tablets. |
+| **`app-x86_64-release.apk`** | Intel/AMD 64-bit (`x86_64`) | ~72 MB | For Android emulators, ChromeOS Chromebooks and PC tablets. |
 
 ### How to Install (Sideloading Guide)
 
 1. **Download:** Tap **Download Universal APK** on your Android device. If your browser shows a prompt saying *"File might be harmful"*, tap **Download anyway**.
 2. **Open:** Once downloaded, tap the file in your notification bar or find it in your **Files / Downloads** app.
 3. **Allow Unknown Apps:** If Android security warns that your browser cannot install unknown apps, tap **Settings** and enable **"Allow from this source"**.
-4. **Install:** Return to the installation dialog, tap **Install**, and launch Captionary!
+4. **Install:** Return to the installation dialog, tap **Install** and launch Captionary!
 
 ### Verify Cryptographic Integrity
 
@@ -52,27 +52,27 @@ sha256sum -c SHA256SUMS.txt
 ### Core AI Engine
 - 🔒 **100% On-Device AI Transcription:** Powered by native Whisper AI (`whisper_flutter_new`). Your video and audio **never** leave your phone — zero cloud uploads, zero internet required during transcription.
 - 🧠 **Smart Caption Pipeline:** End-to-end orchestration from video import → audio extraction → Whisper transcription → word-level alignment → styled subtitle output, all within a single automated pipeline (`CaptionPipeline`).
-- ⚡ **RAM Safety Engine:** 3-tier device memory classification (Low `<4GB`, Standard `4–6GB`, High `≥6GB`) with automatic OOM prevention guards. Whisper chunk sizes, thread counts, and model delegation are tuned per tier.
+- ⚡ **RAM Safety Engine:** 3-tier device memory classification (Low `<4GB`, Standard `4–6GB`, High `≥6GB`) with automatic OOM prevention guards. Whisper chunk sizes, thread counts and model delegation are tuned per tier.
 
 ### Studio & Editing
-- 🎨 **Subtitle Stylization Studio:** Full timeline editor with word-level alignments, split/merge segments, customizable font sizes (7pt–48pt), color pickers, and preset themes (TikTok Bold, IG Highlight, Karaoke, Minimal).
-- ✏️ **Interactive Subtitle Correction:** Tap any segment to edit text, adjust timing, or correct AI transcription errors before export.
+- 🎨 **Subtitle Stylization Studio:** Full timeline editor with word-level alignments, split/merge segments, customizable font sizes (7pt–48pt), color pickers and preset themes (TikTok Bold, IG Highlight, Karaoke, Minimal).
+- ✏️ **Interactive Subtitle Correction:** Tap any segment to edit text, adjust timing or correct AI transcription errors before export.
 - 🎯 **Drag-to-Position Subtitles:** True bottom, center, top positioning with interactive drag handles in the preview viewport.
 
 ### Video Export
 - 🎬 **Hardware-Accelerated Burn-in:** ASS and SRT subtitle embedding using FFmpeg with variable font support (Lexend). Two-pass fallback: ASS filter → SRT subtitles if libass is unavailable.
 - 🔊 **Universal Audio Compatibility:** Audio is always transcoded to AAC (`-c:a aac -b:a 192k`), ensuring MP4 container compatibility regardless of source codec (PCM, Opus, AC3, Vorbis).
 - 📁 **Clean Output Paths:** Export files use `{original_name}_captioned_{timestamp}.mp4` format, placed in the same directory as the source video. No double extensions or hardcoded filenames.
-- ✅ **Export Completion Flow:** Full-featured export screen with Preview, Share, Done navigation, Pro upgrade teaser, and re-encode options.
+- ✅ **Export Completion Flow:** Full-featured export screen with Preview, Share, Done navigation, Pro upgrade teaser and re-encode options.
 
 ### Language Packs & Model Management
 - 🌐 **Serverless Language Packs:** Resumable, SHA-256 verified HTTP Range downloads from a public Cloudflare R2 bucket. Supports partial download resume after network interruption.
 - 💾 **Uninstall-Persistent Models:** Downloaded Whisper models are stored in the public Android Downloads directory (`Download/Captionary/models/`), surviving app uninstallation. On reinstall, Captionary auto-detects existing model binaries and regenerates metadata without re-downloading.
-- 📤 **Subtitle Export & Sharing:** Export styled ASS, SRT, or VTT files and share directly to social apps via the system share sheet.
+- 📤 **Subtitle Export & Sharing:** Export styled ASS, SRT or VTT files and share directly to social apps via the system share sheet.
 
 ### Infrastructure
-- 📊 **Accurate Storage Accounting:** Settings screen shows real disk usage across temp audio, media cache, thumbnails, and model files — including models in the persistent public downloads directory.
-- 🔔 **Local Notifications:** Scheduled and immediate notifications for download completions, export progress, and pipeline status updates.
+- 📊 **Accurate Storage Accounting:** Settings screen shows real disk usage across temp audio, media cache, thumbnails and model files — including models in the persistent public downloads directory.
+- 🔔 **Local Notifications:** Scheduled and immediate notifications for download completions, export progress and pipeline status updates.
 - 📱 **AdMob Integration:** Non-intrusive banner ads with graceful fallback when ad SDK is unavailable.
 
 ---
@@ -133,8 +133,8 @@ captionary/
 ### Serverless Architecture Boundary
 
 Captionary is architected with strict zero-maintenance, serverless principles:
-- **No Custom Backend Servers:** Zero Node.js, Python, Firebase, Supabase, or custom APIs.
-- **On-Device Computation:** Audio extraction, Whisper transcription, subtitle styling, and video rendering happen entirely client-side.
+- **No Custom Backend Servers:** Zero Node.js, Python, Firebase, Supabase or custom APIs.
+- **On-Device Computation:** Audio extraction, Whisper transcription, subtitle styling and video rendering happen entirely client-side.
 - **Cloudflare R2 Model CDN:** Language model weights and the public `manifest.json` are served via S3-compatible, edge-cached Cloudflare R2 object storage.
 - **Cloudflare Pages:** The React web portal is deployed as a static site on Cloudflare Pages with automatic deployments on push to `main`.
 - **Dual APK Distribution:** Release APKs are uploaded to both Cloudflare R2 (primary, via `latest-release.json`) and GitHub Releases (backup mirror with `--clobber` support for re-releases).
@@ -145,7 +145,7 @@ Captionary is architected with strict zero-maintenance, serverless principles:
 
 ### Automated Release Flow
 
-New releases are built, signed, and published automatically through GitHub Actions when a `v*.*.*` tag is pushed.
+New releases are built, signed and published automatically through GitHub Actions when a `v*.*.*` tag is pushed.
 
 ```
 git tag → GitHub Actions → Build APKs → Sign → SHA256 checksums
@@ -164,7 +164,7 @@ git tag → GitHub Actions → Build APKs → Sign → SHA256 checksums
 **Option B: Manual git commands:**
 ```bash
 # 1. Update version in flutter_mobile/pubspec.yaml (e.g. version: 1.0.2+3)
-# 2. Commit, tag, and push:
+# 2. Commit, tag and push:
 git commit -am "chore(release): v1.0.2"
 git tag v1.0.2
 git push origin main
@@ -268,7 +268,7 @@ node upload_models.js
 
 ## 🧪 Test Coverage
 
-The project maintains comprehensive test coverage across unit, service, and widget tests:
+The project maintains comprehensive test coverage across unit, service and widget tests:
 
 | Test Suite | Count | Coverage |
 |---|---|---|

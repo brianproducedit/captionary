@@ -138,7 +138,7 @@ class _CaptionExportSheetState extends ConsumerState<CaptionExportSheet> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Writes an SRT, VTT, or styled ASS file and opens the system share sheet.',
+                'Writes an SRT, VTT or styled ASS file and opens the system share sheet.',
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: AppColors.onSurfaceVariant),
               ),

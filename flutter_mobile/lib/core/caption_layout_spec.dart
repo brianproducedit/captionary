@@ -8,7 +8,7 @@ import '../data/models/caption_style.dart';
 /// FFmpeg/ASS burn-in (`AssFileWriter`).
 class CaptionLayoutSpec {
   /// Reference short side (logical pixels) that `CaptionStyle.fontSize`,
-  /// `outlineWidth`, `shadowBlur`, and paddings are authored against.
+  /// `outlineWidth`, `shadowBlur` and paddings are authored against.
   static const double referenceShortSide = 360.0;
 
   /// Canonical background box fill color matching `AppColors.baseCanvas`.

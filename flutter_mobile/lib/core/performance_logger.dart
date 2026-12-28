@@ -32,7 +32,7 @@ class PerformanceCheckpoint {
 }
 
 /// Tracks and logs heap/process RSS metrics across core media and pipeline phases:
-/// `import`, `play`, `extract`, `model load`, `transcribe`, `unload`, and `burn-in`.
+/// `import`, `play`, `extract`, `model load`, `transcribe`, `unload` and `burn-in`.
 class PerformanceLogger {
   static const int maxHistorySize = 50;
   static final Queue<PerformanceCheckpoint> _history =

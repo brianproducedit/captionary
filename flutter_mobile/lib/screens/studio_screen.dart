@@ -927,84 +927,115 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               },
             ),
             // Live Free-tier watermark preview matching exported pill badge
+            // Scoped to the active crop rect so preview matches post-crop export.
             if (!ref.watch(subscriptionProvider).isPro)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final wm = WatermarkLayout.compute(
-                        outWidth: constraints.maxWidth.round().clamp(180, 4320),
-                        outHeight: constraints.maxHeight.round().clamp(
-                          180,
-                          4320,
-                        ),
-                        captionPosition: style.position,
-                        captionAlign: style.textAlign,
-                      );
-                      final align = wm.corner == WatermarkCorner.topRight
-                          ? Alignment.topRight
-                          : Alignment.topLeft;
-                      return Align(
-                        alignment: align,
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            left: wm.marginX.toDouble(),
-                            right: wm.marginX.toDouble(),
-                            top: wm.marginY.toDouble(),
-                          ),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: wm.padH.toDouble(),
-                              vertical: wm.padV.toDouble(),
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final crop = ref.watch(cropProvider);
+                      final cropRect = crop.isEnabled ? crop.cropRect : null;
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          final activeRect = cropRect != null
+                              ? Rect.fromLTWH(
+                                  cropRect.left * constraints.maxWidth,
+                                  cropRect.top * constraints.maxHeight,
+                                  cropRect.width * constraints.maxWidth,
+                                  cropRect.height * constraints.maxHeight,
+                                )
+                              : Rect.fromLTWH(
+                                  0,
+                                  0,
+                                  constraints.maxWidth,
+                                  constraints.maxHeight,
+                                );
+                          final wm = WatermarkLayout.compute(
+                            outWidth: activeRect.width.round().clamp(180, 4320),
+                            outHeight: activeRect.height.round().clamp(
+                              180,
+                              4320,
                             ),
-                            decoration: BoxDecoration(
-                              color: const Color(0x99080C14),
-                              borderRadius: BorderRadius.circular(
-                                wm.borderRadius.toDouble(),
-                              ),
-                              border: Border.all(
-                                color: const Color(0x33FFFFFF),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/images/captionary_logo.png',
-                                  width: wm.logoSize.toDouble(),
-                                  height: wm.logoSize.toDouble(),
-                                  filterQuality: FilterQuality.high,
-                                  errorBuilder: (context, error, stack) => Icon(
-                                    Symbols.branding_watermark,
-                                    size: wm.logoSize.toDouble(),
-                                    color: AppColors.allWhite,
+                            captionPosition: style.position,
+                            captionAlign: style.textAlign,
+                          );
+                          final align = wm.corner == WatermarkCorner.topRight
+                              ? Alignment.topRight
+                              : Alignment.topLeft;
+                          return Stack(
+                            children: [
+                              Positioned.fromRect(
+                                rect: activeRect,
+                                child: Align(
+                                  alignment: align,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      left: wm.marginX.toDouble(),
+                                      right: wm.marginX.toDouble(),
+                                      top: wm.marginY.toDouble(),
+                                    ),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: wm.padH.toDouble(),
+                                        vertical: wm.padV.toDouble(),
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0x99080C14),
+                                        borderRadius: BorderRadius.circular(
+                                          wm.borderRadius.toDouble(),
+                                        ),
+                                        border: Border.all(
+                                          color: const Color(0x33FFFFFF),
+                                          width: 1.0,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Image.asset(
+                                            'assets/images/captionary_logo.png',
+                                            width: wm.logoSize.toDouble(),
+                                            height: wm.logoSize.toDouble(),
+                                            filterQuality: FilterQuality.high,
+                                            errorBuilder:
+                                                (context, error, stack) => Icon(
+                                                  Symbols.branding_watermark,
+                                                  size: wm.logoSize.toDouble(),
+                                                  color: AppColors.allWhite,
+                                                ),
+                                          ),
+                                          SizedBox(width: wm.gap.toDouble()),
+                                          Text(
+                                            WatermarkRenderer.defaultLabel,
+                                            style: TextStyle(
+                                              fontFamily:
+                                                  CaptionStyle.fontFamily,
+                                              fontSize: wm.fontSize.toDouble(),
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xF0FFFFFF),
+                                              height: 1.0,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                SizedBox(width: wm.gap.toDouble()),
-                                Text(
-                                  WatermarkRenderer.defaultLabel,
-                                  style: TextStyle(
-                                    fontFamily: CaptionStyle.fontFamily,
-                                    fontSize: wm.fontSize.toDouble(),
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xF0FFFFFF),
-                                    height: 1.0,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                              ),
+                            ],
+                          );
+                        },
                       );
                     },
                   ),
                 ),
               ),
-            // Subtitles preview
+            // Subtitles preview (scoped to the active crop rect to match export)
             Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
+              child: Consumer(
+                builder: (context, ref, _) {
+                  final crop = ref.watch(cropProvider);
+                  final cropRect = crop.isEnabled ? crop.cropRect : null;
                   final activeSegment = ref.watch(activeSubtitleProvider);
                   final isWordAnim = CaptionLayoutSpec.isWordHighlightAnimation(
                     style.animationType,
@@ -1017,36 +1048,59 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                           position: playerState.position,
                         )
                       : null;
-                  return SubtitleOverlay(
-                    segment: activeSegment,
-                    style: style,
-                    activeWordIndex: activeWordIndex,
-                    onPositionDelta: (deltaPixels) {
-                      final canvasHeight = constraints.maxHeight;
-                      if (canvasHeight > 0) {
-                        final currentY =
-                            style.position == SubtitlePosition.bottom
-                            ? 0.90
-                            : style.position == SubtitlePosition.top
-                            ? -0.90
-                            : style.position == SubtitlePosition.center
-                            ? 0.0
-                            : style.customY;
-                        final deltaNormalized =
-                            (deltaPixels * 2.0) / canvasHeight;
-                        final newY = (currentY + deltaNormalized).clamp(
-                          -0.90,
-                          0.95,
-                        );
-                        ref
-                            .read(captionStyleProvider.notifier)
-                            .updateStyle(
-                              style.copyWith(
-                                position: SubtitlePosition.custom,
-                                customY: newY,
-                              ),
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final activeRect = cropRect != null
+                          ? Rect.fromLTWH(
+                              cropRect.left * constraints.maxWidth,
+                              cropRect.top * constraints.maxHeight,
+                              cropRect.width * constraints.maxWidth,
+                              cropRect.height * constraints.maxHeight,
+                            )
+                          : Rect.fromLTWH(
+                              0,
+                              0,
+                              constraints.maxWidth,
+                              constraints.maxHeight,
                             );
-                      }
+                      return Stack(
+                        children: [
+                          Positioned.fromRect(
+                            rect: activeRect,
+                            child: SubtitleOverlay(
+                              segment: activeSegment,
+                              style: style,
+                              activeWordIndex: activeWordIndex,
+                              onPositionDelta: (deltaPixels) {
+                                final canvasHeight = activeRect.height;
+                                if (canvasHeight > 0) {
+                                  final currentY =
+                                      style.position == SubtitlePosition.bottom
+                                      ? 0.90
+                                      : style.position == SubtitlePosition.top
+                                      ? -0.90
+                                      : style.position ==
+                                            SubtitlePosition.center
+                                      ? 0.0
+                                      : style.customY;
+                                  final deltaNormalized =
+                                      (deltaPixels * 2.0) / canvasHeight;
+                                  final newY = (currentY + deltaNormalized)
+                                      .clamp(-0.90, 0.95);
+                                  ref
+                                      .read(captionStyleProvider.notifier)
+                                      .updateStyle(
+                                        style.copyWith(
+                                          position: SubtitlePosition.custom,
+                                          customY: newY,
+                                        ),
+                                      );
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      );
                     },
                   );
                 },

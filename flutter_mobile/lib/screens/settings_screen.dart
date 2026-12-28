@@ -43,7 +43,7 @@ class SettingsScreen extends ConsumerWidget {
                   _tile(
                     context,
                     title: 'Donate Reminders',
-                    subtitle: 'Occasional reminders. Delivery may vary by OEM battery policy (no exact SLA).',
+                    subtitle: 'Occasional reminders',
                     icon: Symbols.favorite,
                     trailing: _switch(
                       key: const ValueKey('settings-donate-reminders'),
@@ -71,7 +71,6 @@ class SettingsScreen extends ConsumerWidget {
                     _tile(
                       context,
                       title: 'Frequency',
-                      subtitle: 'Interval is inexact to preserve battery life',
                       icon: Symbols.schedule,
                       trailing: _dropdown<String>(
                         context,
@@ -92,7 +91,7 @@ class SettingsScreen extends ConsumerWidget {
                     _tile(
                       context,
                       title: 'Send Test Reminder',
-                      subtitle: 'Schedules an inexact test notification in 5s',
+                      subtitle: 'Preview a notification in 5s',
                       icon: Symbols.notification_important,
                       trailing: OutlinedButton(
                         key: const ValueKey('settings-send-test-notification'),
@@ -134,7 +133,6 @@ class SettingsScreen extends ConsumerWidget {
                   _tile(
                     context,
                     title: 'Auto-Play Previews',
-                    subtitle: 'Start playback when a video opens',
                     icon: Symbols.play_circle,
                     trailing: _switch(
                       key: const ValueKey('settings-autoplay'),
@@ -238,9 +236,9 @@ class SettingsScreen extends ConsumerWidget {
                           .asData
                           ?.value;
                       if (memInfo != null) {
-                        return 'Detected: ${memInfo.totalRamGb.toStringAsFixed(1)} GB (${memInfo.tier.name.toUpperCase()} tier) · ${prefs.ramTier == "Auto" ? "Smart RAM delegation active" : "Custom override"}';
+                        return '${memInfo.totalRamGb.toStringAsFixed(1)} GB (${memInfo.tier.name.toUpperCase()}) · ${prefs.ramTier == "Auto" ? "Auto" : "Manual"}';
                       }
-                      return 'Probing device memory · Tier: ${prefs.ramTier}';
+                      return 'Tier: ${prefs.ramTier}';
                     }(),
                     icon: Symbols.memory,
                     trailing: _dropdown<String>(
@@ -597,7 +595,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           content: Text(
-            'This will delete ${packs.length} downloaded model pack(s) and free up ${(cacheBytes / (1024 * 1024)).toStringAsFixed(0)} MB of storage. You can re-download them from Cloudflare R2 at any time.',
+            'Delete ${packs.length} downloaded model pack(s) to free ${(cacheBytes / (1024 * 1024)).toStringAsFixed(0)} MB? You can re-download them anytime.',
             style: const TextStyle(color: AppColors.onSurfaceVariant),
           ),
           actions: [

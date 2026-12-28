@@ -62,8 +62,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
     final activeJob = ref.watch(activeExportJobProvider);
 
     return Scaffold(
-      // extendBodyBehindAppBar: true,
-      // appBar: const SubScreenHeader(title: 'Export Video'),
       backgroundColor: AppColors.baseCanvas,
       body: SafeArea(
         child: ListView(
@@ -118,7 +116,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Engine: Whisper + FFmpeg Core',
+                  'Exporting',
                   style: AppTypography.captionCode.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -222,17 +220,10 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
             const Icon(Symbols.sync, color: AppColors.primary, size: 24),
             const SizedBox(width: 8),
             Text(
-              'Encoding ${activeJob.resolution} 60fps',
+              'Encoding ${activeJob.resolution}',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Burned subtitles, High precision audio-sync',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: AppColors.onSurfaceVariant),
-          textAlign: TextAlign.center,
         ),
         const SizedBox(height: 16),
         Container(
@@ -320,59 +311,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
           ),
         ),
         const SizedBox(height: 16),
-        // AdMob Placeholder
-        Container(
-          padding: const EdgeInsets.all(16.0),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(color: AppColors.outlineVariant),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Symbols.campaign,
-                color: AppColors.onSurfaceVariant,
-                size: 32,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Empower Regional AI Speech',
-                      style: Theme.of(context).textTheme.labelMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Monetising idle time helps us serve free dialect updates.',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: AppColors.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12.0,
-                  vertical: 6.0,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.outlineVariant),
-                  borderRadius: BorderRadius.circular(9999),
-                ),
-                child: Text(
-                  'Learn',
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
         const AdBannerWidget(),
       ],
     );
@@ -420,7 +358,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
               ),
               const SizedBox(height: 8),
               Text(
-                'Your subtitled video is ready and has been saved to your device gallery.',
+                'Saved to your device.',
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.onSurfaceVariant),
                 textAlign: TextAlign.center,
@@ -452,7 +390,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${(activeJob.outputSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB • ${activeJob.codec.toUpperCase()} (${activeJob.resolution}) • Synced 100%',
+                            '${(activeJob.outputSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB • ${activeJob.codec.toUpperCase()} (${activeJob.resolution})',
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: AppColors.onSurfaceVariant),
                           ),
@@ -594,7 +532,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Unlock 24-Hour Passes (\$0.99) or Lifetime Creator Pro (\$7.99) via local mobile money & Web Sync Code.',
+                  'Remove watermarks and export up to 4K.',
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: AppColors.onSurfaceVariant),
                   textAlign: TextAlign.center,
@@ -685,7 +623,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
               ),
               const SizedBox(height: 8),
               Text(
-                'The export process was aborted. No file was saved.',
+                'Export aborted. No file was saved.',
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.onSurfaceVariant),
                 textAlign: TextAlign.center,

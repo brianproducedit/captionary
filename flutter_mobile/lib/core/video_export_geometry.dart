@@ -40,16 +40,16 @@ class VideoExportGeometry {
 
   String get resolutionString => '${outWidth}x$outHeight';
 
-  /// FFmpeg crop filter expression (without trailing comma), or empty string.
+  /// FFmpeg crop filter expression (without trailing comma) or empty string.
   String get cropFilter =>
       hasCrop ? 'crop=$cropWidth:$cropHeight:$cropX:$cropY' : '';
 
-  /// FFmpeg scale filter expression (with Lanczos + square SAR), or empty string.
+  /// FFmpeg scale filter expression (with Lanczos + square SAR) or empty string.
   String get scaleFilter => needsScale
       ? 'scale=$outWidth:$outHeight:flags=lanczos,setsar=1'
       : (hasCrop ? 'setsar=1' : '');
 
-  /// Normalizes any integer rotation value to 0, 90, 180, or 270.
+  /// Normalizes any integer rotation value to 0, 90, 180 or 270.
   static int normalizeRotation(int? rawDegrees) {
     if (rawDegrees == null) return 0;
     final mod = ((rawDegrees % 360) + 360) % 360;

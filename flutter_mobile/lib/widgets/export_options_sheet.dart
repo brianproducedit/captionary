@@ -357,7 +357,9 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          isPro ? 'Pro active: toggle to remove watermark' : 'Mandatory on Free Beta to support organic growth',
+                          isPro
+                              ? 'Toggle to remove watermark'
+                              : 'Included on Free plan',
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: AppColors.onSurfaceVariant),
                         ),

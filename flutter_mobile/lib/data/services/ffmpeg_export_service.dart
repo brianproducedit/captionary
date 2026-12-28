@@ -174,7 +174,7 @@ class FfmpegExportService implements ExportService {
   }
 
   /// Builds a rich `force_style` string for the SRT fallback path so colors,
-  /// alignment, scaled font size, outline, shadow, and background box carry over.
+  /// alignment, scaled font size, outline, shadow and background box carry over.
   static String buildSrtForceStyle({
     required CaptionStyle style,
     required int outWidth,
@@ -184,10 +184,6 @@ class FfmpegExportService implements ExportService {
       style,
       canvasWidth: outWidth.toDouble(),
       canvasHeight: outHeight.toDouble(),
-    );
-    final alignment = AssFileWriter.assAlignment(
-      style.position,
-      style.textAlign,
     );
     final hasBox = style.boxOpacity > 0.001;
     final bool isWordAnim = CaptionLayoutSpec.isWordHighlightAnimation(
@@ -211,23 +207,45 @@ class FfmpegExportService implements ExportService {
         ? spec.paddingV.clamp(2.0, 48.0)
         : (spec.outlineWidth > 0 ? spec.outlineWidth : 0.0);
     final double shadow = spec.shadowDepth > 0 ? spec.shadowDepth : 0.0;
-    final int marginV = switch (style.position) {
-      SubtitlePosition.top => spec.marginTop.round().clamp(8, outHeight ~/ 4),
-      SubtitlePosition.bottom =>
-        ((outHeight * 0.05) + spec.marginBottom).round().clamp(
+    // libass ignores MarginV for mid-row alignments (4/5/6). Map custom Y
+    // positions to top-row (7/8/9) or bottom-row (1/2/3) so vertical offset
+    // actually takes effect on the SRT fallback path.
+    final double centerY = CaptionLayoutSpec.normalizedCenterY(
+      style.position,
+      style.customY,
+    );
+    final int alignment;
+    final int marginV;
+    if (style.position == SubtitlePosition.custom) {
+      if (centerY < 0.5) {
+        alignment = AssFileWriter.assAlignment(
+          SubtitlePosition.top,
+          style.textAlign,
+        );
+        marginV = (outHeight * centerY).round().clamp(8, outHeight - 24);
+      } else {
+        alignment = AssFileWriter.assAlignment(
+          SubtitlePosition.bottom,
+          style.textAlign,
+        );
+        marginV = (outHeight * (1.0 - centerY)).round().clamp(
           8,
-          outHeight ~/ 3,
-        ),
-      SubtitlePosition.center || SubtitlePosition.custom =>
-        (outHeight *
-                (1.0 -
-                    CaptionLayoutSpec.normalizedCenterY(
-                      style.position,
-                      style.customY,
-                    )))
-            .round()
-            .clamp(8, outHeight - 24),
-    };
+          outHeight - 24,
+        );
+      }
+    } else {
+      alignment = AssFileWriter.assAlignment(style.position, style.textAlign);
+      marginV = switch (style.position) {
+        SubtitlePosition.top => spec.marginTop.round().clamp(8, outHeight ~/ 4),
+        SubtitlePosition.bottom =>
+          ((outHeight * 0.05) + spec.marginBottom).round().clamp(
+            8,
+            outHeight ~/ 3,
+          ),
+        SubtitlePosition.center => 0,
+        SubtitlePosition.custom => 0,
+      };
+    }
     final int marginLR = spec.marginH.round().clamp(12, outWidth ~/ 4);
     final int fontSizePx = spec.fontSize.round().clamp(8, 360);
 
@@ -359,7 +377,7 @@ class FfmpegExportService implements ExportService {
         } catch (_) {}
       }
 
-      // Resolve raw dimensions, rotation metadata, and duration from probe.
+      // Resolve raw dimensions, rotation metadata and duration from probe.
       int rawWidth = 1080;
       int rawHeight = 1920;
       int rotationDegrees = 0;

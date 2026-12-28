@@ -4,7 +4,7 @@ import 'package:captionary/core/user_preferences.dart';
 import 'package:captionary/providers/preferences_provider.dart';
 
 void main() {
-  test('preferences persist autoplay, quality, and ram tier', () async {
+  test('preferences persist autoplay, quality and ram tier', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final notifier = PreferencesNotifier(prefs);

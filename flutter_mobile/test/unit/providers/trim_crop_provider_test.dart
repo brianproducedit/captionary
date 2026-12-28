@@ -44,7 +44,7 @@ void main() {
       expect(state3.duration(const Duration(seconds: 10)), Duration.zero);
     });
 
-    test('updateStart, updateEnd, and reset work properly', () {
+    test('updateStart, updateEnd and reset work properly', () {
       final notifier = TrimNotifier();
       notifier.updateStart(const Duration(seconds: 3));
       expect(notifier.state.start, const Duration(seconds: 3));

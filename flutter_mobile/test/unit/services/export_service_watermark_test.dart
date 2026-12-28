@@ -149,7 +149,10 @@ void main() {
 
     expect(executedCommand, isNotNull);
     expect(executedCommand, contains('-filter_complex'));
-    expect(executedCommand, contains(sampleLogo.path));
+    expect(
+      executedCommand,
+      contains(FfmpegExportService.quoteCommandPath(sampleLogo.path)),
+    );
     expect(
       executedCommand,
       contains(
@@ -203,9 +206,15 @@ void main() {
         .toList();
 
     expect(commands.length, 2);
-    expect(commands[0], contains(sampleBadge.path));
+    expect(
+      commands[0],
+      contains(FfmpegExportService.quoteCommandPath(sampleBadge.path)),
+    );
     expect(commands[0], contains(wm.ffmpegOverlayExpr));
-    expect(commands[1], contains(sampleBadge.path));
+    expect(
+      commands[1],
+      contains(FfmpegExportService.quoteCommandPath(sampleBadge.path)),
+    );
     expect(commands[1], contains(wm.ffmpegOverlayExpr));
     expect(commands[1], contains('-c:v mpeg4'));
     expect(commands[1], contains('PrimaryColour='));

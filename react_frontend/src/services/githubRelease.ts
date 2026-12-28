@@ -103,7 +103,7 @@ function getAbiDescription(abi: ApkAbi): string {
     case 'armeabi-v7a':
       return 'For older 32-bit Android phones and legacy entry-level hardware.';
     case 'x86_64':
-      return 'For Android emulators, ChromeOS devices, and Intel tablets.';
+      return 'For Android emulators, ChromeOS devices and Intel tablets.';
     case 'checksums':
       return 'SHA256 checksums to verify cryptographic integrity of downloaded APKs.';
     case 'metadata':
@@ -162,7 +162,7 @@ const HARDCODED_FALLBACK: GitHubReleaseInfo = {
       downloadCount: 0,
       abi: 'x86_64',
       label: 'x86_64 (Emulators/PC)',
-      description: 'For Android emulators, ChromeOS devices, and Intel tablets.',
+      description: 'For Android emulators, ChromeOS devices and Intel tablets.',
     },
     checksums: {
       name: 'SHA256SUMS.txt',

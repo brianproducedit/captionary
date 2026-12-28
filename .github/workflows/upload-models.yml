@@ -1,10 +1,6 @@
 name: Upload Whisper Models to Cloudflare R2
 
 on:
-  push:
-    branches:
-      - main
-      - develop
   workflow_dispatch:
     inputs:
       force_upload:
@@ -49,7 +45,7 @@ jobs:
           echo "R2 credentials verified."
           echo "configured=true" >> "$GITHUB_OUTPUT"
 
-      - name: Process, Verify, and Upload Models
+      - name: Process, Verify and Upload Models
         if: steps.check-secrets.outputs.configured == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -105,10 +101,10 @@ jobs:
               echo "Upload of $FILENAME complete."
               rm -f "$FILENAME"
             else
-              echo "✅ Model $FILENAME already exists in R2. Verifying checksum and metadata..."
+              echo "ℹ️ Model $FILENAME already exists in R2. Skipping download/upload (use force_upload=true to re-upload and re-hash)."
               FILE_SIZE="$EXP_SIZE"
               SHA256="$EXP_SHA256"
-              echo "Checksum verified: SHA256=$SHA256, Size=$FILE_SIZE bytes. Skipping re-download and re-upload."
+              echo "Using pinned manifest metadata: SHA256=$SHA256, Size=$FILE_SIZE bytes."
             fi
 
             # Determine language codes

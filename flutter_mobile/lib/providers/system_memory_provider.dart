@@ -13,7 +13,7 @@ final systemMemoryInfoProvider = FutureProvider<SystemMemoryInfo>((ref) async {
   return service.getMemoryInfo();
 });
 
-/// Resolves the current [DeviceRamTier] (low, standard, or high)
+/// Resolves the current [DeviceRamTier] (low, standard or high)
 /// based on measured system RAM.
 final deviceRamTierProvider = FutureProvider<DeviceRamTier>((ref) async {
   final memInfo = await ref.watch(systemMemoryInfoProvider.future);

@@ -36,7 +36,7 @@ void main() {
     ),
   ];
 
-  test('blockReason covers empty, whitespace, and inverted times', () {
+  test('blockReason covers empty, whitespace and inverted times', () {
     expect(CaptionExport.blockReason([]), contains('at least one caption'));
     expect(
       CaptionExport.blockReason([
@@ -222,7 +222,7 @@ void main() {
     },
   );
 
-  test('CaptionExport.encode routes to srt, vtt, and ass properly', () {
+  test('CaptionExport.encode routes to srt, vtt and ass properly', () {
     final srt = CaptionExport.encode(segments, CaptionExportFormat.srt);
     expect(srt, contains('-->'));
     final vtt = CaptionExport.encode(segments, CaptionExportFormat.vtt);

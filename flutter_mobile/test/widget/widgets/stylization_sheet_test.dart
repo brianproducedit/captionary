@@ -58,7 +58,7 @@ void main() {
     expect(readStyle(tester).fontSize, 24.0);
   });
 
-  testWidgets('Text tab mutates size, spacing, alignment, and position', (
+  testWidgets('Text tab mutates size, spacing, alignment and position', (
     tester,
   ) async {
     await pumpDarkSheet(tester);
@@ -120,7 +120,7 @@ void main() {
     expect(readStyle(tester).animationAppliesAtBurnIn, isTrue);
   });
 
-  testWidgets('Colors tab mutates swatch, opacity, outline, and shadow', (
+  testWidgets('Colors tab mutates swatch, opacity, outline and shadow', (
     tester,
   ) async {
     await pumpDarkSheet(tester);

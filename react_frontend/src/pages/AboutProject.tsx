@@ -44,7 +44,7 @@ export const AboutProject: React.FC = () => {
 
             <p className="mt-[var(--spacing-space-md)] max-w-3xl text-sm sm:text-base md:text-lg leading-relaxed"
               style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>
-              Captionary is a free, fast, and secure tool for creators. We believe your content is yours, which is why your audio stays on your device and never goes to the cloud.
+              Captionary is a free, fast and secure tool for creators. We believe your content is yours, which is why your audio stays on your device and never goes to the cloud.
             </p>
 
             {/* Quick Highlights Grid */}

@@ -175,7 +175,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen>
     );
 
     return OrientationBuilder(
-      builder: (context, orientation) {
+      builder: (context orientation) {
         final isLandscape = orientation == Orientation.landscape;
         final showFullscreen = _isFullscreen || isLandscape;
 
@@ -222,7 +222,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen>
                             builder: (ctx) => AlertDialog(
                               title: const Text('Transcribe Captions?'),
                               content: const Text(
-                                'No captions were found for this video. Would you like to run AI transcription to generate them now?',
+                                'No captions yet. Generate them now?',
                               ),
                               actions: [
                                 TextButton(
