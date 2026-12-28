@@ -15,7 +15,10 @@ import 'package:ffmpeg_kit_flutter_new/ffprobe_kit.dart';
 import '../../core/async_lock.dart';
 import '../../core/ass_file_writer.dart';
 import '../../core/caption_export.dart';
+import '../../core/caption_layout_spec.dart';
 import '../../core/performance_logger.dart';
+import '../../core/video_export_geometry.dart';
+import '../../core/watermark_renderer.dart';
 import '../models/caption_style.dart';
 import '../models/export_job.dart';
 import '../models/subtitle_segment.dart';
@@ -37,6 +40,13 @@ typedef FontDirectoryResolver = Future<String?> Function();
 typedef LogoPathResolver = Future<String?> Function();
 typedef TempDirectoryResolver = Future<Directory> Function();
 typedef FFmpegCancelRunner = Future<void> Function([int? sessionId]);
+typedef WatermarkBadgeFileResolver = Future<String?> Function({
+  required Directory tempDir,
+  required int outWidth,
+  required int outHeight,
+  required WatermarkLayout layout,
+  required String jobId,
+});
 
 class FfmpegExportService implements ExportService {
   /// Concurrency lock to enforce strictly one heavy FFmpeg job at a time.
@@ -52,6 +62,7 @@ class FfmpegExportService implements ExportService {
   final LogoPathResolver? logoPathResolver;
   final TempDirectoryResolver? tempDirResolver;
   final FFmpegCancelRunner? cancelRunner;
+  final WatermarkBadgeFileResolver? watermarkBadgeResolver;
   final String preferredVideoCodec;
 
   FFmpegSession? _activeSession;
@@ -66,6 +77,7 @@ class FfmpegExportService implements ExportService {
     this.logoPathResolver,
     this.tempDirResolver,
     this.cancelRunner,
+    this.watermarkBadgeResolver,
     this.preferredVideoCodec = 'libx264',
   });
 
@@ -93,6 +105,8 @@ class FfmpegExportService implements ExportService {
     try {
       if (cancelRunner != null) {
         await cancelRunner!(_activeSessionId);
+      } else if (_activeSessionId != null) {
+        await FFmpegKit.cancel(_activeSessionId);
       } else if (_activeSession != null) {
         await _activeSession!.cancel();
       } else {
@@ -149,6 +163,93 @@ class FfmpegExportService implements ExportService {
         .replaceAll("'", r"\'");
   }
 
+  /// Safely wraps a filesystem path for FFmpegKit string command parsing.
+  static String quoteCommandPath(String path) {
+    final escaped = path
+        .replaceAll(r'\', r'\\')
+        .replaceAll('"', r'\"')
+        .replaceAll(r'$', r'\$')
+        .replaceAll('`', r'\`');
+    return '"$escaped"';
+  }
+
+  /// Builds a rich `force_style` string for the SRT fallback path so colors,
+  /// alignment, scaled font size, outline, shadow, and background box carry over.
+  static String buildSrtForceStyle({
+    required CaptionStyle style,
+    required int outWidth,
+    required int outHeight,
+  }) {
+    final spec = CaptionLayoutSpec.fromStyle(
+      style,
+      canvasWidth: outWidth.toDouble(),
+      canvasHeight: outHeight.toDouble(),
+    );
+    final alignment = AssFileWriter.assAlignment(
+      style.position,
+      style.textAlign,
+    );
+    final hasBox = style.boxOpacity > 0.001;
+    final bool isWordAnim = CaptionLayoutSpec.isWordHighlightAnimation(
+      style.animationType,
+    );
+    final Color primaryFill = isWordAnim
+        ? CaptionLayoutSpec.baseTextColor
+        : style.accentColor;
+    final String primaryColour = AssFileWriter.colorToAss(primaryFill);
+    final String outlineColour = hasBox
+        ? AssFileWriter.colorToAss(
+            CaptionLayoutSpec.boxBaseColor,
+            opacityOverride: style.boxOpacity,
+          )
+        : AssFileWriter.colorToAss(style.outlineColor);
+    final String backColour = style.shadowBlur > 0
+        ? AssFileWriter.colorToAss(style.shadowColor, opacityOverride: 0.85)
+        : '&HFF000000';
+    final int borderStyle = hasBox ? 3 : 1;
+    final double outline = hasBox
+        ? spec.paddingV.clamp(2.0, 48.0)
+        : (spec.outlineWidth > 0 ? spec.outlineWidth : 0.0);
+    final double shadow = spec.shadowDepth > 0 ? spec.shadowDepth : 0.0;
+    final int marginV = switch (style.position) {
+      SubtitlePosition.top => spec.marginTop.round().clamp(8, outHeight ~/ 4),
+      SubtitlePosition.bottom =>
+        ((outHeight * 0.05) + spec.marginBottom).round().clamp(
+          8,
+          outHeight ~/ 3,
+        ),
+      SubtitlePosition.center || SubtitlePosition.custom =>
+        (outHeight *
+                (1.0 -
+                    CaptionLayoutSpec.normalizedCenterY(
+                      style.position,
+                      style.customY,
+                    )))
+            .round()
+            .clamp(8, outHeight - 24),
+    };
+    final int marginLR = spec.marginH.round().clamp(12, outWidth ~/ 4);
+    final int fontSizePx = spec.fontSize.round().clamp(8, 360);
+
+    final parts = <String>[
+      'FontName=${CaptionStyle.fontFamily}',
+      'FontSize=$fontSizePx',
+      'Bold=-1',
+      'PrimaryColour=$primaryColour',
+      'OutlineColour=$outlineColour',
+      'BackColour=$backColour',
+      'BorderStyle=$borderStyle',
+      'Outline=${outline.toStringAsFixed(1)}',
+      'Shadow=${shadow.toStringAsFixed(1)}',
+      'Alignment=$alignment',
+      'MarginL=$marginLR',
+      'MarginR=$marginLR',
+      'MarginV=$marginV',
+    ];
+    // Commas inside filter options must be escaped in FFmpeg filtergraph.
+    return parts.join(r'\,');
+  }
+
   Future<void> _executeBurn({
     required String videoPath,
     required List<SubtitleSegment> segments,
@@ -164,6 +265,7 @@ class FfmpegExportService implements ExportService {
     Rect? cropRect,
   }) async {
     await _heavyJobLock.acquire();
+    File? generatedBadgeFile;
     try {
       _cancelRequested = false;
       final jobId = DateTime.now().millisecondsSinceEpoch.toString();
@@ -257,11 +359,11 @@ class FfmpegExportService implements ExportService {
         } catch (_) {}
       }
 
-      // Resolve resolution and duration from probe
-      int width = 1080;
-      int height = 1920;
+      // Resolve raw dimensions, rotation metadata, and duration from probe.
+      int rawWidth = 1080;
+      int rawHeight = 1920;
+      int rotationDegrees = 0;
       var resolvedDuration = videoDuration;
-      String resolutionStr = '1080x1920';
 
       try {
         final meta = metadataExtractor != null
@@ -271,10 +373,13 @@ class FfmpegExportService implements ExportService {
         if (meta != null) {
           final res = meta['resolution'] as String?;
           if (res != null && res.contains('x') && res != 'Unknown') {
-            resolutionStr = res;
             final parts = res.split('x');
-            width = int.tryParse(parts[0]) ?? 1080;
-            height = int.tryParse(parts[1]) ?? 1920;
+            rawWidth = int.tryParse(parts[0]) ?? 1080;
+            rawHeight = int.tryParse(parts[1]) ?? 1920;
+          }
+          final rot = meta['rotation'];
+          if (rot is int) {
+            rotationDegrees = rot;
           }
           final dur = meta['duration'] as Duration?;
           if (dur != null && dur > Duration.zero) {
@@ -285,33 +390,21 @@ class FfmpegExportService implements ExportService {
         debugPrint('FfmpegExportService: Metadata extraction failed: $e');
       }
 
-      // Resolution constraints (e.g. 720p cap for free tier)
-      int outWidth = width;
-      int outHeight = height;
-      if (targetMaxResolution <= 720 && (width > 720 || height > 720)) {
-        if (width <= height) {
-          // Portrait (vertical video, e.g. 1080x1920 -> 720x1280)
-          if (width > 720) {
-            outWidth = 720;
-            outHeight = ((height * 720) / width).round();
-            if (outHeight % 2 != 0) outHeight -= 1;
-          }
-        } else {
-          // Landscape (horizontal video, e.g. 1920x1080 -> 1280x720)
-          if (height > 720) {
-            outHeight = 720;
-            outWidth = ((width * 720) / height).round();
-            if (outWidth % 2 != 0) outWidth -= 1;
-          }
-        }
-        resolutionStr = '${outWidth}x$outHeight';
-      }
+      // Resolve canonical geometry: rotation -> crop in display pixels -> aspect-preserving scale cap.
+      final geometry = VideoExportGeometry.resolve(
+        sourceWidth: rawWidth,
+        sourceHeight: rawHeight,
+        rotationDegrees: rotationDegrees,
+        cropRect: cropRect,
+        targetMaxResolution: targetMaxResolution,
+      );
+      final outWidth = geometry.outWidth;
+      final outHeight = geometry.outHeight;
 
-      job = job.copyWith(resolution: resolutionStr);
+      job = job.copyWith(resolution: geometry.resolutionString);
       controller.add(job);
 
-      // Prepare font directory (Lexend)
-      // Configure Fontconfig font directory for libass/subtitles on Android & mobile
+      // Prepare font directory (Lexend) for libass/subtitles on Android & mobile.
       final String? fontsDir = fontDirResolver != null
           ? await fontDirResolver!()
           : await _ensureFontExtracted(tempDir);
@@ -327,16 +420,58 @@ class FfmpegExportService implements ExportService {
         }
       }
 
-      // Prepare logo file if watermark requested
-      final String? logoPath = includeWatermark
-          ? (logoPathResolver != null
-                ? await logoPathResolver!()
-                : await _ensureLogoExtracted(tempDir))
-          : null;
-      final bool hasLogo = logoPath != null && File(logoPath).existsSync();
-      final bool needsScale = outWidth != width || outHeight != height;
+      // Prepare unified crisp watermark badge (or fallback to raw logo + offset ASS text).
+      final WatermarkLayout wmLayout = WatermarkLayout.compute(
+        outWidth: outWidth,
+        outHeight: outHeight,
+        captionPosition: style.position,
+        captionAlign: style.textAlign,
+      );
 
-      // Handle trim range and subtitle alignment
+      String? badgePath;
+      String? rawLogoPath;
+      if (includeWatermark) {
+        if (watermarkBadgeResolver != null) {
+          badgePath = await watermarkBadgeResolver!(
+            tempDir: tempDir,
+            outWidth: outWidth,
+            outHeight: outHeight,
+            layout: wmLayout,
+            jobId: jobId,
+          );
+        } else if (logoPathResolver == null) {
+          badgePath = await _renderWatermarkBadge(
+            tempDir: tempDir,
+            outWidth: outWidth,
+            outHeight: outHeight,
+            layout: wmLayout,
+            jobId: jobId,
+          );
+          if (badgePath != null) {
+            generatedBadgeFile = File(badgePath);
+          }
+        }
+
+        if (badgePath == null || !File(badgePath).existsSync()) {
+          badgePath = null;
+          rawLogoPath = logoPathResolver != null
+              ? await logoPathResolver!()
+              : await _ensureLogoExtracted(tempDir);
+        }
+      }
+
+      final bool hasUnifiedBadge =
+          badgePath != null && File(badgePath).existsSync();
+      final bool hasFallbackLogo =
+          !hasUnifiedBadge &&
+          rawLogoPath != null &&
+          File(rawLogoPath).existsSync();
+      final String? overlayPath = hasUnifiedBadge
+          ? badgePath
+          : (hasFallbackLogo ? rawLogoPath : null);
+      final bool hasOverlay = overlayPath != null;
+
+      // Handle trim range and subtitle alignment.
       final effectiveStart = trimStart ?? Duration.zero;
       final effectiveEnd = (trimEnd != null && trimEnd <= resolvedDuration)
           ? trimEnd
@@ -373,31 +508,43 @@ class FfmpegExportService implements ExportService {
         exportSegments = segments;
       }
 
+      // Use -ss + -t for predictable trimmed duration aligned with subtitle offsets.
       final trimInputArg = isTrimmed
-          ? "-ss ${effectiveStart.inMilliseconds / 1000.0} -to ${effectiveEnd.inMilliseconds / 1000.0} "
-          : "";
+          ? '-ss ${effectiveStart.inMilliseconds / 1000.0} -t ${resolvedDuration.inMilliseconds / 1000.0} '
+          : '';
 
-      final cropPrefix = cropRect != null
-          ? "crop=${(cropRect.width * outWidth).round().clamp(16, outWidth)}:${(cropRect.height * outHeight).round().clamp(16, outHeight)}:${(cropRect.left * outWidth).round().clamp(0, outWidth)}:${(cropRect.top * outHeight).round().clamp(0, outHeight)},"
-          : "";
+      final preSubtitleFilters = <String>[
+        if (geometry.cropFilter.isNotEmpty) geometry.cropFilter,
+        if (geometry.scaleFilter.isNotEmpty) geometry.scaleFilter,
+      ];
+      final preFilterPrefix = preSubtitleFilters.isNotEmpty
+          ? '${preSubtitleFilters.join(',')},'
+          : '';
 
       final bitrateArg = videoBitrateKbps != null
-          ? " -b:v ${videoBitrateKbps}k"
-          : "";
+          ? ' -b:v ${videoBitrateKbps}k'
+          : '';
+      final quotedVideo = quoteCommandPath(videoPath);
+      final quotedOutput = quoteCommandPath(partOutputPath);
+      final overlayFilterExpr = hasUnifiedBadge
+          ? '[1:v]format=rgba[logo];[vsub][logo]${wmLayout.ffmpegOverlayExpr}[vout]'
+          : '[1:v]scale=${wmLayout.logoSize}:${wmLayout.logoSize}:flags=lanczos:force_original_aspect_ratio=decrease,format=rgba,colorchannelmixer=aa=0.90[logo];[vsub][logo]${wmLayout.ffmpegOverlayExpr}[vout]';
 
       // Attempt 1: ASS burn-in
       final assFile = File('${tempDir.path}/subs_$jobId.ass');
       final srtFile = File('${tempDir.path}/subs_$jobId.srt');
 
       try {
+        // Only emit ASS text watermark if we are NOT already using the unified pill badge.
         final assContent = AssFileWriter.generate(
           segments: exportSegments,
           style: style,
           playResX: outWidth,
           playResY: outHeight,
-          showWatermark: includeWatermark,
-          watermarkText: 'Captioned by Captionary',
+          showWatermark: includeWatermark && !hasUnifiedBadge,
+          watermarkText: WatermarkRenderer.defaultLabel,
           videoDuration: resolvedDuration,
+          watermarkLayout: wmLayout,
         );
         await assFile.writeAsString(assContent);
 
@@ -407,19 +554,16 @@ class FfmpegExportService implements ExportService {
             : "ass='$escapedAssPath'";
 
         final String command;
-        if (hasLogo) {
-          final scalePrefix = needsScale ? "scale=$outWidth:$outHeight," : "";
+        if (hasOverlay) {
+          final quotedOverlay = quoteCommandPath(overlayPath);
           final filterComplex =
-              "[0:v]$cropPrefix$scalePrefix$baseAssFilter[vsub];"
-              "[1:v]scale=36:36:force_original_aspect_ratio=decrease,format=rgba,colorchannelmixer=aa=0.85[logo];"
-              "[vsub][logo]overlay=W-w-24:24[vout]";
+              '[0:v]$preFilterPrefix$baseAssFilter[vsub];$overlayFilterExpr';
           command =
-              "-y $trimInputArg-i \"$videoPath\" -i \"$logoPath\" -filter_complex \"$filterComplex\" -map \"[vout]\" -map 0:a? -c:v $preferredVideoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -f mp4 \"$partOutputPath\"";
+              '-y $trimInputArg-i $quotedVideo -i $quotedOverlay -filter_complex "$filterComplex" -map "[vout]" -map 0:a? -c:v $preferredVideoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -f mp4 $quotedOutput';
         } else {
-          final scaleSuffix = needsScale ? ",scale=$outWidth:$outHeight" : "";
-          final filterString = "$cropPrefix$baseAssFilter$scaleSuffix";
+          final filterString = '$preFilterPrefix$baseAssFilter';
           command =
-              "-y $trimInputArg-i \"$videoPath\" -vf \"$filterString\" -map 0:a? -c:v $preferredVideoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -f mp4 \"$partOutputPath\"";
+              '-y $trimInputArg-i $quotedVideo -vf "$filterString" -map 0:a? -c:v $preferredVideoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -f mp4 $quotedOutput';
         }
 
         final success = await _runFfmpeg(
@@ -449,12 +593,13 @@ class FfmpegExportService implements ExportService {
         return;
       }
 
-      // Attempt 2: Fallback to SRT burn-in with force_style
+      // Attempt 2: Fallback to SRT burn-in with rich force_style + mpeg4 codec fallback.
       debugPrint(
         'FfmpegExportService: ASS burn-in failed; falling back to SRT burn-in with user-visible reason.',
       );
       job = job.copyWith(
-        fallbackReason: 'Styled ASS filter unavailable; fell back to standard SRT captions.',
+        fallbackReason:
+            'Styled ASS filter unavailable; fell back to styled SRT captions.',
       );
       controller.add(job);
 
@@ -463,38 +608,34 @@ class FfmpegExportService implements ExportService {
         await srtFile.writeAsString(srtContent);
 
         final escapedSrtPath = escapeFilterPath(srtFile.path);
-        final alignment = AssFileWriter.assAlignment(
-          style.position,
-          style.textAlign,
+        final forceStyle = buildSrtForceStyle(
+          style: style,
+          outWidth: outWidth,
+          outHeight: outHeight,
         );
-        // Commas inside filter options must be escaped in FFmpeg filtergraph
-        final forceStyle = 'FontSize=${style.fontSize}\\,Alignment=$alignment';
         final baseSubtitlesFilter = fontsDir != null && fontsDir.isNotEmpty
             ? "subtitles='$escapedSrtPath':force_style='$forceStyle':fontsdir='${escapeFilterPath(fontsDir)}'"
             : "subtitles='$escapedSrtPath':force_style='$forceStyle'";
 
-        // Use mpeg4 fallback if preferred codec failed
+        // Actually fall back to mpeg4 when preferred libx264 fails.
         final videoCodec = preferredVideoCodec == 'libx264'
-            ? 'libx264'
-            : 'mpeg4';
+            ? 'mpeg4'
+            : preferredVideoCodec;
         final String srtCommand;
-        if (hasLogo) {
-          final scalePrefix = needsScale ? "scale=$outWidth:$outHeight," : "";
+        if (hasOverlay) {
+          final quotedOverlay = quoteCommandPath(overlayPath);
           final filterComplex =
-              "[0:v]$cropPrefix$scalePrefix$baseSubtitlesFilter[vsub];"
-              "[1:v]scale=36:36:force_original_aspect_ratio=decrease,format=rgba,colorchannelmixer=aa=0.85[logo];"
-              "[vsub][logo]overlay=W-w-24:24[vout]";
+              '[0:v]$preFilterPrefix$baseSubtitlesFilter[vsub];$overlayFilterExpr';
           srtCommand =
-              "-y $trimInputArg-i \"$videoPath\" -i \"$logoPath\" -filter_complex \"$filterComplex\" -map \"[vout]\" -map 0:a? -c:v $videoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -f mp4 \"$partOutputPath\"";
+              '-y $trimInputArg-i $quotedVideo -i $quotedOverlay -filter_complex "$filterComplex" -map "[vout]" -map 0:a? -c:v $videoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -f mp4 $quotedOutput';
         } else {
-          final scaleSuffix = needsScale ? ",scale=$outWidth:$outHeight" : "";
           srtCommand =
-              "-y $trimInputArg-i \"$videoPath\" -vf \"$cropPrefix$baseSubtitlesFilter$scaleSuffix\" -map 0:a? -c:v $videoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -f mp4 \"$partOutputPath\"";
+              '-y $trimInputArg-i $quotedVideo -vf "$preFilterPrefix$baseSubtitlesFilter" -map 0:a? -c:v $videoCodec$bitrateArg -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -f mp4 $quotedOutput';
         }
 
         final success = await _runFfmpeg(
           command: srtCommand,
-          job: job,
+          job: job.copyWith(codec: videoCodec),
           videoDuration: resolvedDuration,
           partFile: partFile,
           finalFile: finalOutputFile,
@@ -526,6 +667,9 @@ class FfmpegExportService implements ExportService {
       }
       controller.close();
     } finally {
+      if (generatedBadgeFile != null) {
+        _safeDelete(generatedBadgeFile);
+      }
       _heavyJobLock.release();
     }
   }
@@ -655,16 +799,15 @@ class FfmpegExportService implements ExportService {
       if (ffmpegAsyncRunner != null) {
         await ffmpegAsyncRunner!(command, onComplete, null, onStatistics);
       } else {
-        await FFmpegKit.executeAsync(
+        // Capture session immediately so cancel() targets this exact job ID.
+        final session = await FFmpegKit.executeAsync(
           command,
-          (session) {
-            _activeSession = session;
-            _activeSessionId = session.getSessionId();
-            onComplete(session);
-          },
+          onComplete,
           null,
           onStatistics,
         );
+        _activeSession = session;
+        _activeSessionId = session.getSessionId();
       }
       return await completer.future;
     } catch (e) {
@@ -722,6 +865,42 @@ class FfmpegExportService implements ExportService {
     }
   }
 
+  Future<String?> _renderWatermarkBadge({
+    required Directory tempDir,
+    required int outWidth,
+    required int outHeight,
+    required WatermarkLayout layout,
+    required String jobId,
+  }) async {
+    try {
+      Uint8List? logoBytes;
+      try {
+        final ByteData data = await rootBundle.load(
+          'assets/images/captionary_logo.png',
+        );
+        logoBytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+      } catch (_) {}
+
+      final badgeBytes = await WatermarkRenderer.renderBadgePng(
+        outWidth: outWidth,
+        outHeight: outHeight,
+        layout: layout,
+        logoBytes: logoBytes,
+      );
+      if (badgeBytes == null || badgeBytes.isEmpty) return null;
+
+      final badgeFile = File('${tempDir.path}/watermark_badge_$jobId.png');
+      await badgeFile.writeAsBytes(badgeBytes, flush: true);
+      return badgeFile.path;
+    } catch (e) {
+      debugPrint('FfmpegExportService: Could not render watermark badge: $e');
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>?> _extractMetadata(String filePath) async {
     try {
       final session = await FFprobeKit.getMediaInformation(filePath);
@@ -729,10 +908,15 @@ class FfmpegExportService implements ExportService {
       if (information == null) return null;
 
       String resolution = 'Unknown';
+      int rotationDegrees = 0;
       for (final stream in information.getStreams()) {
         if (stream.getType() == 'video') {
           final width = stream.getWidth();
           final height = stream.getHeight();
+          rotationDegrees =
+              VideoExportGeometry.extractRotationFromStreamProperties(
+                stream.getAllProperties(),
+              );
           if (width != null && height != null) {
             resolution = '${width}x$height';
           }
@@ -749,7 +933,11 @@ class FfmpegExportService implements ExportService {
         }
       }
 
-      return {'resolution': resolution, 'duration': duration};
+      return {
+        'resolution': resolution,
+        'rotation': rotationDegrees,
+        'duration': duration,
+      };
     } catch (_) {
       return null;
     }

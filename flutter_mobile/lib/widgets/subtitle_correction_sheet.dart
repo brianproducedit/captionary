@@ -186,6 +186,9 @@ class _SubtitleCorrectionSheetState
                                       .selectSegment(segment.index);
                                 }
                                 ref
+                                    .read(subtitleProvider.notifier)
+                                    .checkpoint();
+                                ref
                                     .read(playerProvider.notifier)
                                     .seekTo(segment.startTime);
                               },

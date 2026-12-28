@@ -230,10 +230,10 @@ void main() {
         },
         ffmpegAsyncRunner: (cmd, onComplete, logCb, statCb) async {
           commands.add(cmd);
-          if (cmd.contains('-vf "ass=')) {
+          if (cmd.contains("ass='")) {
             // ASS fails (e.g. libass filter not compiled)
             onComplete(FakeSession(id: 1, code: ReturnCode(1)));
-          } else if (cmd.contains('subtitles=')) {
+          } else if (cmd.contains("subtitles='")) {
             // SRT succeeds
             final partFile = File('$outputPath.part');
             partFile.writeAsStringSync('fallback srt video');
@@ -252,10 +252,16 @@ void main() {
 
       final events = await stream.toList();
 
-      // Verify two attempts were made: first ASS, then SRT
+      // Verify two attempts were made: first ASS, then styled SRT + mpeg4 fallback
       expect(commands.length, 2);
-      expect(commands[0], contains('-vf "ass='));
-      expect(commands[1], contains('subtitles='));
+      expect(
+        commands[0],
+        contains("scale=720:1280:flags=lanczos,setsar=1,ass='"),
+      );
+      expect(commands[0], contains('-movflags +faststart'));
+      expect(commands[1], contains("subtitles='"));
+      expect(commands[1], contains('PrimaryColour='));
+      expect(commands[1], contains('-c:v mpeg4'));
 
       // Verify fallback reason is populated
       expect(

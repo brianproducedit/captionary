@@ -484,16 +484,16 @@ class _StylizationSheetState extends ConsumerState<StylizationSheet> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.attentionYellow.withValues(alpha: 0.12),
+              color: AppColors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppColors.attentionYellow.withValues(alpha: 0.4),
+                color: AppColors.primary.withValues(alpha: 0.4),
               ),
             ),
             child: Text(
-              'Not applied at burn-in yet. These motion styles are a studio '
-              'preview only. Export still burns static styled text until the '
-              'ASS engine supports bounce, karaoke, and highlight.',
+              'Applied at video export (ASS burn-in). Bounce, minimal fade, '
+              'karaoke sweep, and word highlight render directly onto your '
+              'exported MP4 using evenly timed segment words.',
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: AppColors.onSurface, height: 1.4),
             ),
