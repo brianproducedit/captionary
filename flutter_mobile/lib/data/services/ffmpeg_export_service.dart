@@ -219,7 +219,12 @@ class FfmpegExportService implements ExportService {
           outHeight ~/ 3,
         ),
       SubtitlePosition.center || SubtitlePosition.custom =>
-        (outHeight * (1.0 - CaptionLayoutSpec.normalizedCenterY(style.position, style.customY)))
+        (outHeight *
+                (1.0 -
+                    CaptionLayoutSpec.normalizedCenterY(
+                      style.position,
+                      style.customY,
+                    )))
             .round()
             .clamp(8, outHeight - 24),
     };

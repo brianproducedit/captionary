@@ -934,7 +934,10 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                     builder: (context, constraints) {
                       final wm = WatermarkLayout.compute(
                         outWidth: constraints.maxWidth.round().clamp(180, 4320),
-                        outHeight: constraints.maxHeight.round().clamp(180, 4320),
+                        outHeight: constraints.maxHeight.round().clamp(
+                          180,
+                          4320,
+                        ),
                         captionPosition: style.position,
                         captionAlign: style.textAlign,
                       );

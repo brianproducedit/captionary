@@ -114,7 +114,10 @@ class CaptionLayoutSpec {
   static List<int> wordDurationsCentis(String text, Duration totalDuration) {
     final words = splitWords(text);
     if (words.isEmpty) return const [];
-    final totalCs = math.max(words.length, (totalDuration.inMilliseconds ~/ 10));
+    final totalCs = math.max(
+      words.length,
+      (totalDuration.inMilliseconds ~/ 10),
+    );
     final baseCs = totalCs ~/ words.length;
     var remainder = totalCs % words.length;
 

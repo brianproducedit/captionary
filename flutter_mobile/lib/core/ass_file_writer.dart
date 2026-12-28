@@ -217,10 +217,7 @@ class AssFileWriter {
     final int marginV = switch (style.position) {
       SubtitlePosition.top => spec.marginTop.round().clamp(8, playResY ~/ 4),
       SubtitlePosition.bottom =>
-        ((playResY * 0.05) + spec.marginBottom).round().clamp(
-          8,
-          playResY ~/ 3,
-        ),
+        ((playResY * 0.05) + spec.marginBottom).round().clamp(8, playResY ~/ 3),
       SubtitlePosition.center || SubtitlePosition.custom => 0,
     };
 

@@ -254,7 +254,10 @@ void main() {
 
       // Verify two attempts were made: first ASS, then styled SRT + mpeg4 fallback
       expect(commands.length, 2);
-      expect(commands[0], contains("scale=720:1280:flags=lanczos,setsar=1,ass='"));
+      expect(
+        commands[0],
+        contains("scale=720:1280:flags=lanczos,setsar=1,ass='"),
+      );
       expect(commands[0], contains('-movflags +faststart'));
       expect(commands[1], contains("subtitles='"));
       expect(commands[1], contains('PrimaryColour='));

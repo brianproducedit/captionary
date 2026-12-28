@@ -185,7 +185,9 @@ class _SubtitleCorrectionSheetState
                                       .read(subtitleProvider.notifier)
                                       .selectSegment(segment.index);
                                 }
-                                ref.read(subtitleProvider.notifier).checkpoint();
+                                ref
+                                    .read(subtitleProvider.notifier)
+                                    .checkpoint();
                                 ref
                                     .read(playerProvider.notifier)
                                     .seekTo(segment.startTime);

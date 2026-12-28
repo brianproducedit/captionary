@@ -31,16 +31,12 @@ class VideoExportGeometry {
   });
 
   bool get hasCrop =>
-      cropWidth != null &&
-      cropHeight != null &&
-      cropX != null &&
-      cropY != null;
+      cropWidth != null && cropHeight != null && cropX != null && cropY != null;
 
   int get workingWidth => cropWidth ?? displayWidth;
   int get workingHeight => cropHeight ?? displayHeight;
 
-  bool get needsScale =>
-      outWidth != workingWidth || outHeight != workingHeight;
+  bool get needsScale => outWidth != workingWidth || outHeight != workingHeight;
 
   String get resolutionString => '${outWidth}x$outHeight';
 

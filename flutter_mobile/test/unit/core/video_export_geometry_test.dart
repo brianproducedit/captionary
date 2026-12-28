@@ -30,10 +30,7 @@ void main() {
         }),
         270,
       );
-      expect(
-        VideoExportGeometry.extractRotationFromStreamProperties({}),
-        0,
-      );
+      expect(VideoExportGeometry.extractRotationFromStreamProperties({}), 0);
     });
 
     test('swaps display dimensions on 90/270 degree rotation', () {
