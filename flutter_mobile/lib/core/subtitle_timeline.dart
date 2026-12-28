@@ -166,7 +166,7 @@ class SubtitleTimeline {
     final ordered = reindex(segments);
     ordered.removeWhere((s) => s.index == index);
     if (ordered.isEmpty) return ordered;
-    final select = (index - 2).clamp(0 ordered.length - 1);
+    final select = (index - 2).clamp(0, ordered.length - 1);
     return reindex([
       for (var i = 0; i < ordered.length; i++)
         ordered[i].copyWith(isSelected: i == select),

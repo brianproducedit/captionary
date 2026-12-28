@@ -175,7 +175,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen>
     );
 
     return OrientationBuilder(
-      builder: (context orientation) {
+      builder: (context, orientation) {
         final isLandscape = orientation == Orientation.landscape;
         final showFullscreen = _isFullscreen || isLandscape;
 

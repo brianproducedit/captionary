@@ -228,7 +228,7 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'MP4, MOV, or MKV · Processed on device',
+              'MP4, MOV or MKV · Processed on device',
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: AppColors.onSurfaceVariant),
             ),
