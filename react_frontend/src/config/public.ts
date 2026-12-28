@@ -1,22 +1,30 @@
-/** Public client configuration. Never put payment Integration IDs, API keys or R2 upload secrets here. */
+/** Public client configuration loaded from `react_frontend/.env` (`VITE_*`).
+ * Never put payment Integration IDs, API keys, or R2 upload secrets here.
+ */
+const env = import.meta.env;
+
 export const publicConfig = {
-  donateWebUrl: 'https://captionary.co.zw/donate',
+  donateWebUrl: env.VITE_DONATE_WEB_URL || 'https://captionary.co.zw/donate',
   /** Set to a public Ko-fi page when one exists. Empty = rail disabled. */
-  kofiUrl: '',
+  kofiUrl: env.VITE_DONATE_KOFI_URL || '',
   /** Set to a public Buy Me a Coffee page when one exists. Empty = rail disabled. */
-  bmcUrl: '',
+  bmcUrl: env.VITE_DONATE_BMAC_URL || '',
   /** Hosted Paynow checkout URL only — never an Integration ID/Key. Empty = rail disabled. */
-  paynowUrl: '',
+  paynowUrl: env.VITE_DONATE_PAYNOW_URL || '',
   /** Public receive address only. Empty = crypto rail disabled. */
-  cryptoAddress: '',
-  cryptoNetwork: 'Polygon (USDT/USDC)',
-  licenseUrl: 'https://captionary.co.zw/terms',
-  githubRepo: 'brianproducedit/captionary',
-  githubUrl: 'https://github.com/brianproducedit/captionary',
-  githubReleasesUrl: 'https://captionary.co.zw/download',
-  r2PublicBaseUrl: 'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks',
-  latestReleaseApiUrl: 'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/latest-release.json',
-  defaultVersion: '1.0.1',
-  minAndroidVersion: 'Android 8.0+ (API 26)',
-  recommendedRam: '4 GB+ RAM',
+  cryptoAddress: env.VITE_DONATE_CRYPTO_ADDRESS || '',
+  cryptoNetwork: env.VITE_DONATE_CRYPTO_NETWORK || 'Polygon (USDT/USDC)',
+  licenseUrl: env.VITE_LICENSE_URL || 'https://captionary.co.zw/terms',
+  githubRepo: env.VITE_GITHUB_REPO || 'brianproducedit/captionary',
+  githubUrl: env.VITE_GITHUB_URL || 'https://github.com/brianproducedit/captionary',
+  githubReleasesUrl: env.VITE_GITHUB_RELEASES_URL || 'https://captionary.co.zw/download',
+  r2PublicBaseUrl:
+    env.VITE_R2_PUBLIC_BASE_URL ||
+    'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks',
+  latestReleaseApiUrl:
+    env.VITE_LATEST_RELEASE_API_URL ||
+    'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/latest-release.json',
+  defaultVersion: env.VITE_DEFAULT_VERSION || '1.0.1',
+  minAndroidVersion: env.VITE_MIN_ANDROID_VERSION || 'Android 8.0+ (API 26)',
+  recommendedRam: env.VITE_RECOMMENDED_RAM || '4 GB+ RAM',
 } as const;

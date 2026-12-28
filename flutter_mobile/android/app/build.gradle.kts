@@ -14,7 +14,6 @@ if (keystorePropertiesFile.exists()) {
 
 val envProperties = Properties()
 val envFiles = listOf(
-    rootProject.file("../../.env"),
     rootProject.file("../.env"),
     rootProject.file(".env")
 )

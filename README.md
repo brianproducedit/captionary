@@ -282,11 +282,15 @@ All tests pass with `flutter analyze` reporting **0 issues**.
 
 ## 🔐 Environment Configuration
 
-| File | Purpose | Mode |
+Each app has a single gitignored `.env` file paired with a committed `.env.example` template:
+
+| File | Tracked | Purpose |
 |---|---|---|
-| `.env.development` | Local development and mock testing | `BACKEND_MODE=mock` |
-| `.env.production` | Physical devices and release builds | `BACKEND_MODE=local` |
-| `.env.example` | Reference template | — |
+| `flutter_mobile/.env.example` | Yes | Production-ready template for the Flutter app |
+| `flutter_mobile/.env` | No | Local Flutter config (`BACKEND_MODE`, public URLs, AdMob IDs) |
+| `react_frontend/.env.example` | Yes | Production-ready template for the React portal (`VITE_*`) |
+| `react_frontend/.env` | No | Local React public config (`VITE_*` only) |
+| `.env` | No | R2 upload tooling credentials for `scripts/upload_models.js` only |
 
 > [!IMPORTANT]
 > **Zero-Secret Client Policy:**

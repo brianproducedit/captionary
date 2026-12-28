@@ -23,7 +23,7 @@ if ($ScanAll) {
 }
 
 $blockedPathPattern = '(^|/)(\.env(?:\.[^/]+)?|.*\.(pem|key|p12|jks|keystore)|key\.properties)$'
-$allowedEnvFiles = '(^|/)(\.env\.example|\.env\.development)$'
+$allowedEnvFiles = '(^|/)\.env\.example$'
 $blockedContentPattern = 'BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|R2_SECRET_ACCESS_KEY\s*=\s*(?!replace-with-|your-|<|$)|R2_S3_API_KEY\s*=\s*(?!replace-with-|your-|<|$)'
 $violations = @()
 

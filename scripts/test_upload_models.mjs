@@ -206,7 +206,7 @@ describe('upload_models.js tooling', () => {
           /Missing required environment variable\(s\): R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET/,
         );
       } finally {
-        Object.assign(process.env orig);
+        Object.assign(process.env, orig);
       }
     });
   });

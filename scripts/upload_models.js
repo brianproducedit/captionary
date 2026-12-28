@@ -40,7 +40,7 @@ Usage:
 Options:
   --models-dir <path>    Model input directory. Default: models
   --manifest <path>      Manifest output path. Default: r2/manifest.json
-  --env <path>           Path to env file. Default: .env.production or .env
+  --env <path>           Path to env file. Default: .env
   --apply-cors           Apply r2/cors.json rules to the bucket
   --dry-run              Hash and validate without writing or uploading
   --manifest-only        Write manifest/checksums locally without uploading
@@ -87,7 +87,7 @@ function parseArgs(argv) {
 function loadRootEnv(customEnvPath = null) {
   const candidates = customEnvPath
     ? [resolve(repoRoot, customEnvPath)]
-    : [join(repoRoot, '.env.production'), join(repoRoot, '.env')];
+    : [join(repoRoot, '.env')];
 
   for (const envPath of candidates) {
     if (!existsSync(envPath)) continue;
