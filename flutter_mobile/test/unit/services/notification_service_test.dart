@@ -30,7 +30,7 @@ void main() {
   late NotificationService service;
   late FakeAndroidNotificationsPlatform fakePlatform;
 
-  setUp(() {
+  setUp(() async {
     log.clear();
     fakePlatform = FakeAndroidNotificationsPlatform();
     FlutterLocalNotificationsPlatform.instance = fakePlatform;
@@ -64,6 +64,7 @@ void main() {
         );
 
     service = NotificationService();
+    await service.initialize();
   });
 
   tearDown(() {

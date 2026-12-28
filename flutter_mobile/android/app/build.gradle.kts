@@ -11,6 +11,15 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
+val releaseStoreFile = (keystoreProperties["storeFile"] as? String)
+    ?.takeIf { it.isNotBlank() }
+    ?.let { rootProject.file(it) }
+val hasReleaseSigningConfig =
+    keystorePropertiesFile.exists() &&
+        (keystoreProperties["keyAlias"] as? String)?.isNotBlank() == true &&
+        (keystoreProperties["keyPassword"] as? String)?.isNotBlank() == true &&
+        (keystoreProperties["storePassword"] as? String)?.isNotBlank() == true &&
+        releaseStoreFile?.exists() == true
 
 val envProperties = Properties()
 val envFiles = listOf(
@@ -68,10 +77,10 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
+            if (hasReleaseSigningConfig) {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
+                storeFile = releaseStoreFile
                 storePassword = keystoreProperties["storePassword"] as String
             }
         }
@@ -79,11 +88,13 @@ android {
 
     buildTypes {
         release {
-            // Local release builds remain runnable with debug signing until key.properties exists.
-            signingConfig = if (keystorePropertiesFile.exists()) {
+            signingConfig = if (hasReleaseSigningConfig) {
                 signingConfigs.getByName("release")
             } else {
-                signingConfigs.getByName("debug")
+                throw GradleException(
+                    "Production release builds require android/key.properties and " +
+                        "captionary-release.jks. Configure the signing secrets before building."
+                )
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

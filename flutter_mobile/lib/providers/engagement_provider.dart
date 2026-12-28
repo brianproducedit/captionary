@@ -205,8 +205,9 @@ class EngagementState {
 
 /// Provider for SharedPreferences — must be overridden in main.dart.
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
-  throw UnimplementedError(
-    'sharedPreferencesProvider must be overridden with a ProviderScope override.',
+  throw StateError(
+    'Missing SharedPreferences override: initialize SharedPreferences before '
+    'runApp and override sharedPreferencesProvider in ProviderScope.',
   );
 });
 

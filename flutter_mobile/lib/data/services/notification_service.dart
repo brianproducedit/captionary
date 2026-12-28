@@ -147,6 +147,7 @@ class NotificationService {
 
   /// Request notification permission (Android 13+ / iOS).
   Future<bool> requestPermission() async {
+    if (!_isInitialized) return false;
     try {
       // Android 13+
       final androidPlugin = _plugin
@@ -184,6 +185,9 @@ class NotificationService {
   Future<void> scheduleDonateReminder({
     Duration delay = const Duration(hours: 8),
   }) async {
+    if (!_isInitialized) {
+      return;
+    }
     try {
       final location = _safeLocation();
       final scheduledDate = tz.TZDateTime.now(location).add(delay);
@@ -222,6 +226,9 @@ class NotificationService {
   Future<void> scheduleTestReminder({
     Duration delay = const Duration(seconds: 5),
   }) async {
+    if (!_isInitialized) {
+      return;
+    }
     try {
       final location = _safeLocation();
       final scheduledDate = tz.TZDateTime.now(location).add(delay);
@@ -258,6 +265,9 @@ class NotificationService {
   Future<void> scheduleInactivityNudge({
     Duration delay = const Duration(days: 5),
   }) async {
+    if (!_isInitialized) {
+      return;
+    }
     try {
       final location = _safeLocation();
       final scheduledDate = tz.TZDateTime.now(location).add(delay);
@@ -294,6 +304,7 @@ class NotificationService {
 
   /// Cancel all scheduled notifications.
   Future<void> cancelAll() async {
+    if (!_isInitialized) return;
     try {
       await _plugin.cancelAll();
       debugPrint('[NotificationService] All notifications cancelled.');
@@ -306,6 +317,7 @@ class NotificationService {
 
   /// Cancel a specific notification by ID.
   Future<void> cancel(int id) async {
+    if (!_isInitialized) return;
     try {
       await _plugin.cancel(id: id);
     } catch (e) {
@@ -319,6 +331,7 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
+    if (!_isInitialized) return;
     try {
       await _plugin.show(
         id: exportProgressId,
@@ -348,6 +361,7 @@ class NotificationService {
 
   /// Dismiss the export progress notification.
   Future<void> dismissExportProgress() async {
+    if (!_isInitialized) return;
     await cancel(exportProgressId);
   }
 }
