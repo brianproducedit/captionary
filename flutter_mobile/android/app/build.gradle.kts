@@ -88,19 +88,26 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (hasReleaseSigningConfig) {
-                signingConfigs.getByName("release")
-            } else {
-                throw GradleException(
-                    "Production release builds require android/key.properties and " +
-                        "captionary-release.jks. Configure the signing secrets before building."
-                )
+            if (hasReleaseSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val releaseBuildRequested = allTasks.any {
+        it.path in setOf(":app:assembleRelease", ":app:bundleRelease", ":app:packageRelease")
+    }
+    if (releaseBuildRequested && !hasReleaseSigningConfig) {
+        throw GradleException(
+            "Production release builds require android/key.properties and " +
+                "captionary-release.jks. Configure the signing secrets before building."
+        )
     }
 }
 

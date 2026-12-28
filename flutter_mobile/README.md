@@ -35,13 +35,9 @@ Production mode runs real Whisper inference on-device. Requires a physical Andro
 cd flutter_mobile
 
 flutter build apk --release --dart-define-from-file=.env
-
-git tag -d v1.0.1
-git tag v1.0.1 
-git push origin v1.0.1 --force
-
-flutter build apk --release --dart-define=ADMOB_BANNER_ID=<your_banner_id>
 ```
+
+For a GitHub Actions release, first configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `ANDROID_STORE_PASSWORD` as repository Actions secrets. Release builds fail when these secrets are missing; debug signing is not used. To publish a new version, update `version` in `pubspec.yaml`, commit it, create a matching `v*.*.*` tag, and push the commit and tag. Avoid force-moving a published version tag unless you intentionally want to replace that release.
 
 ### Run Tests & Analysis
 

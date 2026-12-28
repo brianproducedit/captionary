@@ -178,12 +178,14 @@ git tag v1.0.1             # Re-create on current commit
 git push origin v1.0.1 --force
 ```
 
+Only do this when intentionally replacing an existing release, and retain the same production signing keystore so Android users can install the new APK as an update. For a normal release, increment `pubspec.yaml` and publish a new version tag.
+
 ### What the Pipeline Produces
 
 When a `v*.*.*` tag is pushed, the release pipeline automatically:
 1. Validates the tag matches the `pubspec.yaml` version.
 2. Builds the **Universal APK** and **Split-per-ABI APKs** (arm64-v8a, armeabi-v7a, x86_64).
-3. Signs with the production keystore (or uses graceful debug signing if secrets are not configured).
+3. Signs with the production keystore. The workflow stops before building if any Android signing secret is missing; debug signing is never used for releases.
 4. Generates cryptographic checksums (`SHA256SUMS.txt`) and machine-readable metadata (`latest-release.json`).
 5. Uploads all artifacts to **Cloudflare R2** (versioned path + `latest/` pointer).
 6. **Creates or updates** the **GitHub Release** — if the release already exists, assets are replaced with `--clobber` instead of silently skipping.
@@ -311,6 +313,8 @@ Each app has a single gitignored `.env` file paired with a committed `.env.examp
 | `ADMOB_BANNER_ID` | AdMob banner unit ID |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare Pages deploy token |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID (for Pages) |
+
+> Keep a secure backup of the production keystore and its passwords. Replacing the signing key prevents Android from installing future APKs as updates over builds signed with the previous key.
 
 ---
 
