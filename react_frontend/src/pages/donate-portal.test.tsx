@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { useState } from 'react'
@@ -88,5 +88,42 @@ describe('donation portal', () => {
     expect(screen.queryByText('Settled')).not.toBeInTheDocument()
     expect(screen.queryByText(/Payment Confirmed & Verified/i)).not.toBeInTheDocument()
     expect(screen.getByText(/Planning estimate only/i)).toBeInTheDocument()
+  })
+
+  it('lets the user retry a failed order status request', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            status: 'paid',
+            tier: 'pass30d',
+            syncCode: 'CAP-ABCD-EFGH',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(
+      <MemoryRouter initialEntries={['/payment-confirmation?ref=ord_test_1']}>
+        <PaymentConfirmation />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/Network error while verifying/i)).toBeInTheDocument()
+    const refreshButton = screen.getByRole('button', { name: 'Refresh status' })
+    fireEvent.click(refreshButton)
+
+    expect(
+      screen.getByRole('button', { name: 'Checking...' }),
+    ).toBeDisabled()
+    expect(await screen.findByText(/Captionary Pro Unlocked|30-Day Creator Pass Unlocked/i)).toBeInTheDocument()
+    expect(screen.getByTestId('sync-code-value')).toHaveTextContent('CAP-ABCD-EFGH')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(refreshButton).not.toBeInTheDocument())
+    vi.unstubAllGlobals()
   })
 })

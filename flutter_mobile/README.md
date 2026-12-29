@@ -1,283 +1,151 @@
-# Captionary — Flutter Mobile App
+# Captionary Android app
 
-> **100% on-device AI video captioning studio for Android.**
-> Whisper AI transcription, subtitle stylization and FFmpeg video burn-in — all running natively on your phone with zero cloud dependencies.
+Captionary is an offline-first Flutter app for transcribing, styling, and
+exporting captions on Android. Free transcription uses Whisper on the device.
+Cloud Pro is optional: when selected, the app extracts and compresses audio
+locally, sends audio to the Captionary Worker for Cloudflare Workers AI
+transcription, and burns the returned captions into the video locally. The
+original video is not uploaded.
 
-**Current Version:** `1.0.1+2` · **Min Android:** 8.0+ (API 26) · **Flutter:** 3.47.1 · **Dart SDK:** ^3.13.1
+**Source version:** `1.0.2+4` · **Application ID:** `com.captionary.captionary`
+· **Minimum Android:** 8.0 (API 26) · **Dart SDK constraint:** `^3.13.1`
 
----
+## Run and develop
 
-## 🚀 Quick Start
+From this directory:
 
-### Development (Mock Mode — No Physical Device Required)
-
-```bash
-cd flutter_mobile
+```powershell
 flutter pub get
+
+# Fast UI work with in-memory mock services
 flutter run --dart-define=BACKEND_MODE=mock
-```
 
-Mock mode provides synthetic transcription data, in-memory media library and simulated export progress — ideal for UI development and testing without Whisper or FFmpeg native plugins.
+# Real on-device Whisper, FFmpeg and R2 model catalog
+flutter run --dart-define=BACKEND_MODE=real
 
-### Production (Real AI — Physical Android Device Required)
-
-```bash
-cd flutter_mobile
-flutter pub get
-flutter run --dart-define=BACKEND_MODE=local
-```
-
-Production mode runs real Whisper inference on-device. Requires a physical Android device with a downloaded language model (minimum ~40MB for Whisper Tiny).
-
-### Build Release APK
-
-```bash
-cd flutter_mobile
-
-flutter build apk --release --dart-define-from-file=.env
-```
-
-For a GitHub Actions release, first configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `ANDROID_STORE_PASSWORD` as repository Actions secrets. Release builds fail when these secrets are missing; debug signing is not used. To publish a new version, update `version` in `pubspec.yaml`, commit it, create a matching `v*.*.*` tag, and push the commit and tag. Avoid force-moving a published version tag unless you intentionally want to replace that release.
-
-### Run Tests & Analysis
-
-```bash
-flutter test          # 85+ tests across unit, service and widget suites
-flutter analyze       # Static analysis — currently 0 issues
-```
-
----
-
-## 🏗️ Architecture
-
-### Directory Structure
-
-```
-flutter_mobile/
-├── lib/
-│   ├── main.dart                    # App entry point & backend mode injection
-│   ├── app.dart                     # GoRouter configuration & theme setup
-│   ├── core/                        # Shared utilities
-│   │   ├── performance_logger.dart  # RSS memory & timing instrumentation
-│   │   ├── whisper_output_parser.dart
-│   │   ├── subtitle_file_store.dart
-│   │   └── ...
-│   ├── data/
-│   │   ├── models/                  # Immutable data classes
-│   │   │   ├── subtitle_segment.dart
-│   │   │   ├── export_job.dart
-│   │   │   ├── caption_style.dart
-│   │   │   ├── download_progress.dart
-│   │   │   ├── language_pack.dart
-│   │   │   └── ...
-│   │   ├── mock/                    # Mock service implementations
-│   │   │   ├── mock_export_service.dart
-│   │   │   ├── mock_media_service.dart
-│   │   │   └── ...
-│   │   └── services/               # 19 production services
-│   │       ├── caption_pipeline.dart         # End-to-end orchestration engine
-│   │       ├── whisper_transcription_service.dart  # Native Whisper AI inference
-│   │       ├── ffmpeg_export_service.dart    # Video burn-in with ASS/SRT fallback
-│   │       ├── r2_language_pack_service.dart # R2 model downloads & recovery
-│   │       ├── system_memory_service.dart    # RAM tier classification
-│   │       ├── audio_preprocessor.dart       # FFmpeg audio extraction
-│   │       ├── storage_service.dart          # Disk usage accounting
-│   │       ├── notification_service.dart     # Local push notifications
-│   │       ├── file_import_service.dart      # Video import & validation
-│   │       ├── local_media_service.dart      # On-device media library
-│   │       ├── ffmpeg_metadata_service.dart  # Video metadata extraction
-│   │       ├── ffmpeg_thumbnail_service.dart # Thumbnail generation
-│   │       ├── media_player_service.dart     # Video playback control
-│   │       ├── ad_service.dart               # AdMob integration
-│   │       └── ...
-│   ├── providers/                   # Riverpod state management
-│   │   ├── export_provider.dart
-│   │   ├── backend_mode_provider.dart
-│   │   ├── caption_pipeline_provider.dart
-│   │   └── ...
-│   ├── screens/                     # 10 app screens
-│   │   ├── media_library_screen.dart         # Video library with grid view
-│   │   ├── studio_screen.dart                # Caption editing studio
-│   │   ├── transcription_screen.dart         # Live transcription progress
-│   │   ├── export_screen.dart                # Export progress & completion
-│   │   ├── video_player_screen.dart          # Full video player
-│   │   ├── language_packs_screen.dart        # Model download manager
-│   │   ├── settings_screen.dart              # Storage, cache, preferences
-│   │   ├── onboarding_screen.dart            # First launch setup
-│   │   ├── upgrade_pro_screen.dart           # Pro plans & features
-│   │   └── donate_screen.dart                # Support the project
-│   ├── theme/                       # Design system
-│   │   ├── app_colors.dart
-│   │   ├── app_gradients.dart
-│   │   ├── app_shadows.dart
-│   │   └── app_typography.dart
-│   └── widgets/                     # 36 reusable UI components
-│       ├── caption_timeline.dart             # Interactive subtitle timeline
-│       ├── stylization_sheet.dart            # Style customization panel
-│       ├── transcription_options_sheet.dart   # Transcription settings
-│       ├── export_options_sheet.dart          # Export quality settings
-│       ├── subtitle_overlay.dart             # Live preview overlay
-│       ├── subtitle_correction_sheet.dart    # Text editing sheet
-│       ├── download_progress_bar.dart        # Model download progress
-│       ├── gradient_pill_button.dart          # Primary action button
-│       ├── ghost_pill_button.dart             # Secondary action button
-│       └── ... (27 more widgets)
-├── test/
-│   ├── unit/                        # 16+ unit test files
-│   │   ├── services/                # Service-level tests
-│   │   │   ├── ffmpeg_export_service_test.dart
-│   │   │   ├── whisper_transcription_service_test.dart
-│   │   │   ├── storage_service_test.dart
-│   │   │   ├── caption_pipeline_test.dart
-│   │   │   └── ...
-│   │   ├── r2_language_pack_service_test.dart
-│   │   ├── caption_export_test.dart
-│   │   ├── backend_mode_switch_test.dart
-│   │   └── ...
-│   └── widget/                      # Widget & integration tests
-│       ├── screens/
-│       │   └── export_screen_test.dart
-│       └── widgets/
-│           └── stylization_sheet_test.dart
-└── android/
-    └── app/src/main/
-        └── AndroidManifest.xml      # hasFragileUserData, permissions
-```
-
-### State Management
-
-The app uses **Riverpod** with the `StateNotifier` pattern. The `BackendMode` enum (`mock` / `local` / `real`) is injected at startup and drives which service implementations are provided:
-
-| Provider | Mock Mode | Production Mode |
-|---|---|---|
-| `exportServiceProvider` | `MockExportService` | `FfmpegExportService` |
-| `mediaServiceProvider` | `MockMediaService` | `LocalMediaService` |
-| `languagePackServiceProvider` | `MockLanguagePackService` | `R2LanguagePackService` |
-| `transcriptionServiceProvider` | `MockTranscriptionService` | `WhisperTranscriptionService` |
-
-### Navigation
-
-GoRouter with 10 routes and fade transitions:
-`/onboarding` → `/library` → `/studio` → `/player` → `/languages` → `/settings` → `/pro` → `/donate` → `/export`
-
----
-
-## 🔧 Key Technical Details
-
-### Caption Pipeline
-
-The `CaptionPipeline` is the central orchestration engine. It manages the full flow:
-
-```
-Import Video → Extract Audio (FFmpeg) → Detect Language → Check/Download Model
-    → Transcribe (Whisper, chunked) → Merge Segments → Ready for Styling
-```
-
-Each stage emits `CaptionPipelineState` updates with typed status enums, progress percentages and human-readable action descriptions. The pipeline supports cancellation at any stage and enforces a concurrency lock (one pipeline per media ID).
-
-### FFmpeg Export Service
-
-Video export uses a **two-pass fallback strategy:**
-
-1. **Attempt 1 (ASS):** Burns styled ASS subtitles with custom font directory. Supports variable weight Lexend font, precise positioning and logo overlay watermark.
-2. **Attempt 2 (SRT):** If ASS filter fails (e.g., libass not compiled), falls back to SRT subtitles with `force_style` parameters.
-
-Both passes use:
-- Atomic `.part` file rename (no partial output on crash)
-- AAC audio transcoding (`-c:a aac -b:a 192k`) for universal MP4 compatibility
-- Configurable resolution scaling (720p cap for free tier, 1080p for Pro)
-- Real-time progress tracking via FFmpeg statistics callback
-
-### Model Persistence
-
-Downloaded Whisper models are stored in a **public Android Downloads directory** that survives app uninstallation:
-
-```
-/storage/emulated/0/Download/Captionary/models/
-```
-
-On reinstall:
-1. The service scans candidate directories (Downloads, app support, app documents).
-2. If a model binary exists but its `.meta.json` metadata file is missing (deleted during uninstall), metadata is regenerated from the R2 catalog manifest.
-3. The model appears as "installed" immediately without re-downloading.
-
-The `android:hasFragileUserData="true"` manifest flag prompts the user during uninstallation (Android 10+) to optionally preserve app data.
-
-### RAM Safety Engine
-
-`SystemMemoryService` classifies devices into three tiers:
-
-| Tier | Available RAM | Whisper Config |
-|---|---|---|
-| **Low** | < 4 GB | Tiny model, 15s chunks, 2 threads |
-| **Standard** | 4–6 GB | Small model, 30s chunks, 4 threads |
-| **High** | ≥ 6 GB | Medium model, 60s chunks, 6 threads |
-
-If available RAM drops below the safety threshold during transcription, a `LowMemoryException` is thrown and the pipeline gracefully cancels.
-
----
-
-## 📦 Dependencies
-
-### Production
-
-| Package | Purpose |
-|---|---|
-| `whisper_flutter_new` | Native Whisper AI speech recognition |
-| `ffmpeg_kit_flutter_new_min_gpl` | FFmpeg video processing & audio extraction |
-| `flutter_riverpod` | Reactive state management |
-| `go_router` | Declarative routing with deep links |
-| `media_kit` + `media_kit_video` | High-performance video playback |
-| `dio` | HTTP client for R2 downloads with Range support |
-| `crypto` | SHA-256 checksum verification |
-| `share_plus` | Native share sheet integration |
-| `path_provider` | Platform-aware directory resolution |
-| `google_mobile_ads` | AdMob banner integration |
-| `flutter_local_notifications` | Scheduled & immediate local notifications |
-| `permission_handler` | Runtime permission management |
-| `flutter_colorpicker` | Color selection for subtitle styling |
-| `material_symbols_icons` | Material Symbols icon set |
-
-### Dev
-
-| Package | Purpose |
-|---|---|
-| `flutter_test` | Widget and unit testing framework |
-| `flutter_lints` | Recommended lint rules |
-| `flutter_launcher_icons` | Adaptive icon generation |
-| `flutter_native_splash` | Splash screen generation |
-
----
-
-## 🧪 Testing
-
-### Running Tests
-
-```bash
-# Run all tests
+# Tests and static analysis
 flutter test
-
-# Run a specific test file
-flutter test test/unit/services/ffmpeg_export_service_test.dart
-
-# Run with verbose output
-flutter test --reporter expanded
+flutter analyze
 ```
 
-### Test Highlights
+`real` is the default when `BACKEND_MODE` is not set. `local` is an alias for
+the same real services; `mock` uses synthetic data and does not run the real
+transcription/export pipeline.
 
-| Test File | What It Verifies |
-|---|---|
-| `ffmpeg_export_service_test.dart` | ASS burn-in, SRT fallback, cancellation cleanup, concurrency lock, path escaping |
-| `whisper_transcription_service_test.dart` | Audio validation, chunked transcription, cancellation, concurrency, low-memory guard |
-| `r2_language_pack_service_test.dart` | Manifest parsing, schema validation, path traversal rejection, resumable downloads, checksum mismatch, deletion |
-| `caption_pipeline_test.dart` | Full pipeline orchestration, stage transitions, error propagation, cancellation |
-| `export_screen_test.dart` | Progress state UI, complete state with/without output file, Done button presence |
-| `storage_service_test.dart` | Disk usage calculation, cache clearing |
-| `export_service_watermark_test.dart` | Logo overlay, 720p scaling enforcement |
+Real transcription/export should be exercised on a physical Android device.
+Download a supported language model from the in-app Language Packs screen
+before running on-device Whisper.
 
----
+## Product behavior
 
-## 📄 License
+### Transcription and privacy
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**.
+- On-device Whisper is the default and works offline after its model is
+  installed.
+- Cloud AI uses `@cf/openai/whisper-large-v3-turbo` and requires an active Pro
+  entitlement. The app uploads compressed audio chunks over HTTPS, not the
+  source video. Temporary compressed audio is deleted by the app after use.
+- Cloud requests are authenticated with the signed entitlement token. The
+  Worker enforces pass daily/monthly limits and an account-wide capacity cap.
+- Cloud AI transcription has not yet passed the complete production
+  end-to-end acceptance gate; see the [Cloud Pro roadmap](../docs/roadmaps/CLOUD_PRO_PAYONIFY_ROADMAP.md).
+
+### Export quality and passes
+
+- Free exports are capped at 720p and include the Captionary watermark.
+- Pro exports default to watermark-free 1080p. The watermark can be enabled
+  manually.
+- Pro users can optionally select up to 2160p/4K. This is a maximum dimension
+  based on source geometry: lower-resolution footage is not upscaled, and crop
+  settings can lower the resulting resolution.
+- FFmpeg renders the completed video on the device. Cloud Pro does not upload
+  or render video files.
+
+Current one-time pass prices are USD; renewal is manual:
+
+| Pass | Price | Cloud AI limits |
+|---|---:|---|
+| 24-Hour Pass | $0.99 | 90 minutes per pass/day |
+| 30-Day Creator Pass | $3.99 | 300 minutes per UTC month; 45 minutes per UTC day |
+| 365-Day Cloud Pro | $19.99 | 600 minutes per UTC month; 60 minutes per UTC day |
+
+The Cloudflare Worker is authoritative for quotas and pass expiry. Paid access
+is accountless: users activate a pass with a Sync Code and receive a one-time
+Recovery Key for moving it to another device.
+
+### AdMob
+
+- Debug builds use Google's official sample test banner unit, which is safe to
+  use before the app is published on Google Play.
+- Release builds use a configured `ADMOB_BANNER_ID`; the Android manifest
+  application ID comes from `ADMOB_APP_ID` in `flutter_mobile/.env` or the
+  build environment.
+- A failed banner load collapses its space. Check the Flutter console or
+  Android Logcat for `[AdService] BannerAd ... failed to load` messages.
+- Real ad serving is separate from test ads and depends on AdMob account
+  verification, app-store linking, and app readiness review.
+
+See [Google's Flutter test ads guide](https://developers.google.com/admob/flutter/test-ads)
+before testing with a real AdMob unit. Do not click live ads while developing.
+
+## Release builds
+
+Production releases require `flutter_mobile/android/key.properties` and the
+matching production keystore. The Gradle release configuration intentionally
+fails if the signing configuration is missing; it does not silently use debug
+signing.
+
+Set `ADMOB_APP_ID` through `flutter_mobile/.env` or the process environment.
+Pass the production banner unit as a Dart define when building:
+
+```powershell
+flutter build apk --release --dart-define=ADMOB_BANNER_ID=YOUR_BANNER_UNIT_ID
+```
+
+Replace `YOUR_BANNER_UNIT_ID` with the AdMob banner unit ID. The
+`.env.example` contains Google's sample test IDs, not production IDs. For
+GitHub Actions releases, configure Android signing, AdMob, and R2 values in
+repository Actions Secrets; never commit their values.
+
+Build APKs from this directory with `flutter build apk --release`. If invoking
+Gradle directly from `android`, use `.\gradlew.bat build --info` for detailed
+logs; Gradle does not support a `--verbose` flag.
+
+## Architecture
+
+```text
+lib/
+  core/          Export geometry, parsers, constants, performance utilities
+  data/models/   Media, transcription, entitlement, and export models
+  data/services/ Whisper, cloud transcription, FFmpeg, R2, ads, storage
+  providers/     Riverpod state and service selection
+  screens/       Library, studio, languages, export, settings, Pro, donate
+  widgets/       Reusable studio, transcription, export, and navigation UI
+test/
+  unit/          Service, model, quota/client, and utility tests
+  widget/        Screen and widget behavior tests
+```
+
+The `BackendMode` provider selects mock or real implementations. Real services
+use public R2 URLs for model/catalog downloads and the Cloudflare Worker at
+`https://api.captionary.co.zw` for entitlements and optional Cloud AI.
+
+The direct APK distribution opens the hosted Cloud Pro checkout outside the
+app. A `DISTRIBUTION_CHANNEL=play` build hides external purchase links; Sync
+Code activation and purchase recovery remain in the app.
+
+## Useful focused tests
+
+```powershell
+flutter test test/widget/widgets/export_options_sheet_test.dart
+flutter test test/widget/widgets/ad_banner_widget_test.dart
+flutter test test/unit/services/export_service_watermark_test.dart
+```
+
+For repository-wide plans and outstanding acceptance checks, see
+[docs/roadmaps/README.md](../docs/roadmaps/README.md).
+
+## License
+
+Captionary is licensed under the GNU Affero General Public License v3.0
+(AGPL-3.0). See [LICENSE](LICENSE).

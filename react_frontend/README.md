@@ -1,48 +1,78 @@
-# React + TypeScript + Vite
+# Captionary web portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The Captionary portal is a static React 19, TypeScript, and Vite single-page
+application. It is deployed to Cloudflare Pages at
+[captionary.co.zw](https://captionary.co.zw). It is not the Cloud Pro
+transcription backend: that API runs separately in `cloud_worker/`.
 
-Currently, two official plugins are available:
+## Routes
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Route | Purpose |
+|---|---|
+| `/` | Product home, workflow, and free/Pro comparison |
+| `/download` | APK releases, architecture-specific downloads, and checksums |
+| `/upgrade` | USD Cloud Pro passes and device-linked Payonify checkout |
+| `/payment-confirmation` | Verifies order status and displays a Sync Code only after confirmation |
+| `/donate` | Optional external contribution methods |
+| `/about` | Project overview |
+| `/terms` | Privacy and terms information |
 
-## React Compiler
+`/downloads` redirects to `/download`, `/support` to `/donate`, and `/privacy` to
+`/terms`. The `public/_redirects` file provides the SPA fallback needed by
+Cloudflare Pages for direct navigation to client-side routes.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Checkout and configuration
 
-## Expanding the Oxlint configuration
+Cloud Pro checkout is created through the Worker API and completed on
+Payonify's hosted checkout page; card/payment details and secret keys are never
+handled by this frontend. Prices are displayed in USD. The confirmation page
+polls the Worker and does not claim that a payment succeeded until the order is
+verified.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+Public browser configuration is defined in `src/config/public.ts` and may be
+overridden with `VITE_*` variables in a local `.env` file. Every `VITE_*` value
+is compiled into public browser assets. Use only public URLs and metadata there;
+never put Payonify credentials, Worker secrets, or R2 upload keys in the
+frontend. Optional donation links and receive addresses are disabled when their
+public destination is empty.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+The default production endpoints are:
+
+- Portal: `https://captionary.co.zw`
+- Worker API: `https://api.captionary.co.zw`
+- Public models and APK releases: `https://models.captionary.co.zw`
+
+See [`.env.example`](.env.example) for the available public settings.
+
+## Development
+
+```powershell
+npm ci
+npm run dev
+npm run lint
+npm test
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm run build` type-checks the project and builds the static site into `dist/`.
+`npm run preview` serves that production build locally.
 
-## Captionary donate portal
+## Deployment
 
-This app is a **static** Vite SPA. It does not call a payment API. Put public Ko-fi / Buy Me a Coffee / Paynow-hosted URLs and crypto addresses in `src/config/public.ts`. Empty values keep those rails disabled.
+The production host is Cloudflare Pages, not static assets on a Worker.
+`.github/workflows/react.yml` builds the Vite app and deploys `dist/` to the
+`captionary` Pages project. Preserve the SPA fallback in `public/_redirects`
+when adding routes or changing hosting.
 
-### SPA fallback (hosting)
+## Stack
 
-Client routes (`/donate`, `/about`, `/payment-confirmation`, `/support` → `/donate`) need the host to serve `index.html` for unknown paths. Do not add SSR.
+- React 19 and React Router
+- TypeScript and Vite
+- Tailwind CSS 4
+- Lexend and Material Symbols fonts
+- Vitest and Testing Library
 
-- **Netlify / Cloudflare Pages:** `public/_redirects` already contains `/* /index.html 200`.
-- **GitHub Pages:** use a `404.html` copy of `index.html` or a `hash` router (not used here).
-- **nginx:** `try_files $uri $uri/ /index.html;`
-- **Apache:** fallback to `index.html` for non-file paths.
+## License
 
-See [Vite static deploy](https://vite.dev/guide/static-deploy.html) and [React Router static hosting](https://reactrouter.com/start/library/routing).
-
+Captionary is licensed under the GNU Affero General Public License v3.0
+(AGPL-3.0). See [../LICENSE](../LICENSE).

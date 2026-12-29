@@ -68,6 +68,12 @@ export const PaymentConfirmation: React.FC = () => {
 
   const fetchOrderStatus = useCallback(
     async (ref: string) => {
+      setPollState((prev) => ({
+        ...prev,
+        loading: true,
+        error: undefined,
+      }));
+
       try {
         const claimParam = claimToken
           ? `&claim=${encodeURIComponent(claimToken)}`
@@ -405,10 +411,13 @@ export const PaymentConfirmation: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void fetchOrderStatus(orderRef)}
+                  disabled={pollState.loading}
                   className="px-6 py-3 rounded-full font-semibold text-sm cursor-pointer"
                   style={{
                     backgroundColor: 'var(--color-surface-container-high)',
                     color: 'var(--color-on-surface)',
+                    opacity: pollState.loading ? 0.6 : 1,
+                    cursor: pollState.loading ? 'wait' : 'pointer',
                   }}
                 >
                   {pollState.loading ? 'Checking...' : 'Refresh status'}
