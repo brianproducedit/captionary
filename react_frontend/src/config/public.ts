@@ -2,9 +2,13 @@
  * Never put payment Integration IDs, API keys or R2 upload secrets here.
  */
 const env = import.meta.env;
+const apiBaseUrl = (env.VITE_API_BASE_URL || 'https://api.captionary.co.zw').replace(
+  /\/+$/,
+  '',
+);
 
 export const publicConfig = {
-  apiBaseUrl: env.VITE_API_BASE_URL || 'https://api.captionary.co.zw',
+  apiBaseUrl,
   upgradeWebUrl: env.VITE_UPGRADE_WEB_URL || 'https://captionary.co.zw/upgrade',
   donateWebUrl: env.VITE_DONATE_WEB_URL || 'https://captionary.co.zw/donate',
   /** Set to a public Ko-fi page when one exists. Empty = rail disabled. */

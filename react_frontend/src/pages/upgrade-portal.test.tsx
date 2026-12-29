@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
@@ -61,6 +61,12 @@ describe('react portal & upgrade flow', () => {
       'aria-pressed',
       'true',
     );
+    const selectedPlan = screen.getByRole('article', { name: '365-Day Cloud Pro' });
+    expect(within(selectedPlan).getByText('Secure hosted payment')).toBeInTheDocument();
+    expect(within(selectedPlan).getByText('Your order')).toBeInTheDocument();
+    expect(
+      within(selectedPlan).getByRole('button', { name: /Pay with Payonify/i }),
+    ).toBeInTheDocument();
   });
 
   it('shows validation error when deviceId is empty', async () => {
@@ -103,7 +109,8 @@ describe('react portal & upgrade flow', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
-    expect(fetchMock.mock.calls[0][0]).toContain('/api/checkout/create');
+    const checkoutRequestUrl = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(checkoutRequestUrl.pathname).toBe('/api/checkout/create');
     expect(window.sessionStorage.getItem('captionary_claim_ord_123')).toBe(
       'claim_secret_abc',
     );

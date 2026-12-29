@@ -146,8 +146,6 @@ export const UpgradePage: React.FC = () => {
     }
   };
 
-  const activePlan = PLANS.find((p) => p.id === selectedTier) ?? PLANS[1];
-
   return (
     <div
       className="relative isolate max-w-7xl mx-auto space-y-12 pb-[var(--spacing-space-3xl)] pt-6 sm:space-y-16 sm:pt-10"
@@ -362,15 +360,16 @@ export const UpgradePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="grid items-start grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {PLANS.map((plan) => {
             const isSelected = selectedTier === plan.id;
             return (
               <article
                 key={plan.id}
+                aria-labelledby={`upgrade-plan-${plan.id}`}
                 className={`group relative flex min-h-full flex-col justify-between overflow-hidden rounded-2xl border p-5 sm:p-6 ${
                   isSelected
-                    ? 'ring-1 ring-[var(--color-primary)]'
+                    ? 'ring-1 ring-[var(--color-primary)] md:col-span-2 md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:grid-rows-[auto_1fr] md:gap-6 xl:col-span-2'
                     : 'hover:border-white/30'
                 }`}
                 style={{
@@ -394,10 +393,11 @@ export const UpgradePage: React.FC = () => {
                     }}
                   />
                 ) : null}
-                <div>
+                <div className="min-w-0 md:col-start-1 md:row-start-1">
                   <div className="mb-5 flex items-start justify-between gap-2">
                     <div>
                       <h3
+                        id={`upgrade-plan-${plan.id}`}
                         className="text-lg font-semibold"
                         style={{ fontFamily: 'var(--font-display)' }}
                       >
@@ -452,235 +452,200 @@ export const UpgradePage: React.FC = () => {
                   </p>
                 </div>
 
-                <ul className="space-y-3 border-t border-white/10 pt-4">
-                  {plan.features.map((feat) => (
-                    <li
-                      key={feat}
-                      className="flex items-start gap-2.5 text-xs leading-relaxed sm:text-sm"
+                <div className="order-3 min-w-0 md:col-start-1 md:row-start-2">
+                  <ul className="space-y-3 border-t border-white/10 pt-4">
+                    {plan.features.map((feat) => (
+                      <li
+                        key={feat}
+                        className="flex items-start gap-2.5 text-xs leading-relaxed sm:text-sm"
+                        style={{ color: 'var(--color-on-surface-variant)' }}
+                      >
+                        <MaterialIcon
+                          icon="check_circle"
+                          className="mt-0.5 shrink-0 text-base"
+                          style={{ color: 'var(--color-tertiary)' }}
+                        />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTier(plan.id)}
+                    aria-pressed={isSelected}
+                    className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)]"
+                    style={{
+                      backgroundColor: isSelected
+                        ? 'var(--color-primary-container)'
+                        : 'var(--color-surface-container-high)',
+                      borderColor: isSelected
+                        ? 'rgba(158, 202, 255, 0.3)'
+                        : 'rgba(191, 199, 212, 0.12)',
+                      color: isSelected
+                        ? 'var(--color-on-primary)'
+                        : 'var(--color-on-surface)',
+                    }}
+                  >
+                    <MaterialIcon
+                      icon={
+                        isSelected ? 'check_circle' : 'radio_button_unchecked'
+                      }
+                      className="text-base"
+                    />
+                    {isSelected ? 'Selected' : 'Choose'} {plan.name}
+                  </button>
+                </div>
+                {isSelected ? (
+                  <section
+                    aria-labelledby="checkout-heading"
+                    className="order-2 mt-5 min-w-0 space-y-4 rounded-2xl border p-4 sm:p-5 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0"
+                    style={{
+                      backgroundColor: 'var(--color-surface-container-lowest)',
+                      borderColor: 'rgba(158, 202, 255, 0.22)',
+                    }}
+                  >
+                    <div>
+                      <p
+                        className="text-xs font-semibold uppercase tracking-[0.16em]"
+                        style={{ color: 'var(--color-primary)' }}
+                      >
+                        Secure hosted payment
+                      </p>
+                      <h3
+                        id="checkout-heading"
+                        className="mt-2 text-xl font-semibold"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        Link your pass to your device
+                      </h3>
+                      <p
+                        className="mt-2 text-sm leading-relaxed"
+                        style={{ color: 'var(--color-on-surface-variant)' }}
+                      >
+                        Pay once through Payonify. Your Sync Code and one-time
+                        Recovery Key are issued after payment.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="upgrade-device-id"
+                        className="mb-2 block text-sm font-semibold"
+                        style={{ color: 'var(--color-on-surface)' }}
+                      >
+                        Device ID
+                      </label>
+                      <input
+                        id="upgrade-device-id"
+                        type="text"
+                        value={deviceId}
+                        onChange={(e) => setDeviceId(e.target.value)}
+                        placeholder="Paste Device ID from Captionary app"
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="min-h-12 w-full min-w-0 rounded-xl border px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                        style={{
+                          backgroundColor: 'var(--color-surface-container-low)',
+                          color: 'var(--color-on-surface)',
+                          borderColor: 'rgba(137, 145, 157, 0.34)',
+                          fontFamily: 'monospace',
+                        }}
+                      />
+                      <p
+                        className="mt-2 text-xs leading-relaxed"
+                        style={{ color: 'var(--color-on-surface-variant)' }}
+                      >
+                        Copy this from Upgrade Pro in Captionary, or open this
+                        page with the Upgrade button in the app.{' '}
+                        <Link to="/terms" className="underline">
+                          Privacy & Terms
+                        </Link>
+                        .
+                      </p>
+                    </div>
+
+                    {error ? (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-xl border p-3 text-sm"
+                        style={{
+                          backgroundColor: 'rgba(244, 67, 54, 0.14)',
+                          borderColor: 'rgba(244, 67, 54, 0.28)',
+                          color: '#ff8a80',
+                        }}
+                      >
+                        <MaterialIcon icon="error" className="shrink-0 text-lg" />
+                        <span className="min-w-0 break-words">{error}</span>
+                      </div>
+                    ) : null}
+
+                    <div
+                      className="rounded-xl border p-4"
+                      style={{
+                        backgroundColor: 'var(--color-surface-container-low)',
+                        borderColor: 'rgba(137, 145, 157, 0.18)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p
+                            className="text-xs font-semibold uppercase tracking-[0.16em]"
+                            style={{ color: 'var(--color-secondary)' }}
+                          >
+                            Your order
+                          </p>
+                          <p className="mt-1 truncate text-sm font-semibold">
+                            {plan.name}
+                          </p>
+                        </div>
+                        <strong className="shrink-0 text-sm">
+                          {plan.priceLabel} USD
+                        </strong>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-white/10 pt-3 text-xs">
+                        <span
+                          style={{ color: 'var(--color-on-surface-variant)' }}
+                        >
+                          {plan.cadence}
+                        </span>
+                        <span>No automatic renewal</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-lg transition-transform hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none motion-reduce:transition-none"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(105deg, #006db5, #650879)',
+                        color: '#ffffff',
+                        boxShadow: '0 10px 28px rgba(33, 150, 243, 0.2)',
+                      }}
+                    >
+                      <MaterialIcon icon="lock" className="text-base" />
+                      {submitting ? 'Starting Payonify…' : 'Pay with Payonify'}
+                    </button>
+                    <p
+                      className="text-center text-[11px] leading-relaxed"
                       style={{ color: 'var(--color-on-surface-variant)' }}
                     >
-                      <MaterialIcon
-                        icon="check_circle"
-                        className="mt-0.5 shrink-0 text-base"
-                        style={{ color: 'var(--color-tertiary)' }}
-                      />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTier(plan.id)}
-                  aria-pressed={isSelected}
-                  className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)]"
-                  style={{
-                    backgroundColor: isSelected
-                      ? 'var(--color-primary-container)'
-                      : 'var(--color-surface-container-high)',
-                    borderColor: isSelected
-                      ? 'rgba(158, 202, 255, 0.3)'
-                      : 'rgba(191, 199, 212, 0.12)',
-                    color: isSelected
-                      ? 'var(--color-on-primary)'
-                      : 'var(--color-on-surface)',
-                  }}
-                >
-                  <MaterialIcon
-                    icon={isSelected ? 'check_circle' : 'radio_button_unchecked'}
-                    className="text-base"
-                  />
-                  {isSelected ? 'Selected' : 'Choose'} {plan.name}
-                </button>
+                      Hosted checkout opens outside Captionary.{' '}
+                      <Link
+                        to="/donate"
+                        className="font-semibold underline underline-offset-2"
+                        style={{ color: 'var(--color-primary)' }}
+                      >
+                        Support the project
+                      </Link>
+                      .
+                    </p>
+                  </section>
+                ) : null}
               </article>
             );
           })}
           </div>
-        </section>
-
-        <section
-          aria-labelledby="checkout-heading"
-          className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:items-start"
-        >
-        <div
-          className="space-y-5 rounded-2xl border p-5 sm:p-7"
-          style={{
-            backgroundColor: 'var(--color-surface-container-low)',
-            borderColor: 'rgba(137, 145, 157, 0.22)',
-          }}
-        >
-          <div>
-            <p
-              className="text-xs font-semibold uppercase tracking-[0.16em]"
-              style={{ color: 'var(--color-primary)' }}
-            >
-              Secure hosted payment
-            </p>
-            <h2
-              id="checkout-heading"
-              className="mt-2 text-xl font-semibold"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              Link your pass to your device
-            </h2>
-            <p
-              className="mt-2 max-w-xl text-sm leading-relaxed"
-              style={{ color: 'var(--color-on-surface-variant)' }}
-            >
-              Enter the Device ID shown in Captionary. Payonify handles payment
-              outside the app; your Sync Code and one-time Recovery Key are
-              issued after payment.
-            </p>
-          </div>
-
-          <div>
-            <label
-              htmlFor="upgrade-device-id"
-              className="mb-2 block text-sm font-semibold"
-              style={{ color: 'var(--color-on-surface)' }}
-            >
-              Device ID
-            </label>
-            <input
-              id="upgrade-device-id"
-              type="text"
-              value={deviceId}
-              onChange={(e) => setDeviceId(e.target.value)}
-              placeholder="Paste Device ID from Captionary app"
-              autoComplete="off"
-              spellCheck={false}
-              className="w-full rounded-xl border px-4 py-3.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-              style={{
-                backgroundColor: 'var(--color-surface-container-lowest)',
-                color: 'var(--color-on-surface)',
-                borderColor: 'rgba(137, 145, 157, 0.34)',
-                fontFamily: 'monospace',
-              }}
-            />
-            <p
-              className="text-xs mt-1.5"
-              style={{ color: 'var(--color-on-surface-variant)' }}
-            >
-              Open Captionary → Upgrade Pro to copy your Device ID, or tap an
-              Upgrade button inside the app to pre-fill it automatically.{' '}
-              <Link to="/terms" className="underline">
-                Privacy & Terms
-              </Link>
-              .
-            </p>
-          </div>
-
-          {error ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-xl border p-3 text-sm"
-              style={{
-                backgroundColor: 'rgba(244, 67, 54, 0.14)',
-              borderColor: 'rgba(244, 67, 54, 0.28)',
-                color: '#ff8a80',
-              }}
-            >
-              <MaterialIcon icon="error" className="text-lg shrink-0" />
-              <span>{error}</span>
-            </div>
-          ) : null}
-        </div>
-
-        <div
-          className="relative overflow-hidden rounded-2xl border p-5 sm:p-7"
-          style={{
-            backgroundColor: 'var(--color-surface-container-lowest)',
-            borderColor: 'rgba(158, 202, 255, 0.22)',
-          }}
-        >
-          <div
-            className="absolute right-0 top-0 h-40 w-40 rounded-full opacity-60"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(134, 3, 156, 0.2), transparent 70%)',
-            }}
-            aria-hidden="true"
-          />
-          <div className="relative">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p
-                  className="text-xs font-semibold uppercase tracking-[0.16em]"
-                  style={{ color: 'var(--color-secondary)' }}
-                >
-                  Your order
-                </p>
-                <h3
-                  className="mt-2 text-lg font-semibold"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  {activePlan.name}
-                </h3>
-              </div>
-              <MaterialIcon
-                icon="receipt_long"
-                className="text-2xl"
-                style={{ color: 'var(--color-primary)' }}
-              />
-            </div>
-            <p
-              className="mt-1 text-xs"
-              style={{ color: 'var(--color-on-surface-variant)' }}
-            >
-              {activePlan.cadence}
-            </p>
-
-            <div className="my-5 space-y-3 border-y border-white/10 py-4 text-sm">
-              <div className="flex items-center justify-between gap-4">
-                <span style={{ color: 'var(--color-on-surface-variant)' }}>
-                  Due today
-                </span>
-                <strong>
-                  {activePlan.priceLabel} USD
-                </strong>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span style={{ color: 'var(--color-on-surface-variant)' }}>
-                  Renewal
-                </span>
-                <span>No automatic renewal</span>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span style={{ color: 'var(--color-on-surface-variant)' }}>
-                  Payment
-                </span>
-                <span>Payonify hosted checkout</span>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold shadow-lg transition-transform hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transform-none motion-reduce:transition-none"
-              style={{
-                backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
-                color: '#ffffff',
-                boxShadow: '0 10px 28px rgba(33, 150, 243, 0.2)',
-              }}
-            >
-              <MaterialIcon icon="lock" className="text-base" />
-              {submitting ? 'Starting Payonify…' : 'Pay with Payonify'}
-            </button>
-            <p
-              className="mt-3 text-center text-[11px] leading-relaxed"
-              style={{ color: 'var(--color-on-surface-variant)' }}
-            >
-              Checkout opens outside Captionary. Need a contribution instead?{' '}
-              <Link
-                to="/donate"
-                className="font-semibold underline underline-offset-2"
-                style={{ color: 'var(--color-primary)' }}
-              >
-                Support the project
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
         </section>
       </form>
     </div>
