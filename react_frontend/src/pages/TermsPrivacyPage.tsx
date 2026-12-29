@@ -45,7 +45,7 @@ export const TermsPrivacyPage: React.FC = () => {
           style={{ color: 'var(--color-on-surface-variant)' }}
         >
           A plain-language guide to what stays on your device, what you choose
-          to send for Cloud AI, and how accountless Pro access works.
+          to send for Cloud AI and how accountless Pro access works.
         </p>
         <div className="mt-6 flex flex-wrap gap-2 text-xs">
           {[
@@ -169,8 +169,8 @@ export const TermsPrivacyPage: React.FC = () => {
                   compressed audio track on your phone and sends only that audio
                   chunk over HTTPS to our Cloudflare Worker, which runs inference
                   on Cloudflare Workers AI (Whisper Large v3 Turbo). Original video
-                  files are never uploaded, and audio payloads are not stored in
-                  R2, D1, or logs.
+                  files are never uploaded and audio payloads are not stored in
+                  R2, D1 or logs.
                 </p>
               </div>
             </div>
@@ -198,7 +198,7 @@ export const TermsPrivacyPage: React.FC = () => {
                 </h2>
                 <p className="text-sm leading-relaxed"
                   style={{ color: 'var(--color-on-surface-variant)' }}>
-                  We do not require a username, email address, or password. Each
+                  We do not require a username, email address or password. Each
                   paid pass issues a Sync Code and a one-time Recovery Key (stored
                   only as a cryptographic hash). Keep your Recovery Key somewhere
                   safe outside your phone — if you lose both your phone and your
@@ -231,7 +231,7 @@ export const TermsPrivacyPage: React.FC = () => {
                 <p className="text-sm leading-relaxed"
                   style={{ color: 'var(--color-on-surface-variant)' }}>
                   Passes activate when you redeem your Sync Code on a device and
-                  expire automatically after 24 hours, 30 days, or 365 days
+                  expire automatically after 24 hours, 30 days or 365 days
                   (manual renewal only — no surprise auto-charges). If you reach a
                   daily or monthly Cloud AI allowance, you can still use unlimited
                   on-device Whisper immediately.

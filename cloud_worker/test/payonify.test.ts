@@ -232,7 +232,7 @@ describe('Payonify sandbox integration', () => {
     expect(await verifyPayonifySignature(body, oldSig, webhookSecret, nowMs)).toBe(false);
   });
 
-  it('creates checkout session with Basic auth, fulfills via webhook idempotently, and activates Sync Code', async () => {
+  it('creates checkout session with Basic auth, fulfills via webhook idempotently and activates Sync Code', async () => {
     const db = new PayonifyInMemoryD1();
     const env = makeEnv(db);
 

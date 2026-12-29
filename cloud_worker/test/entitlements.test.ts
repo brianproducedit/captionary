@@ -172,7 +172,7 @@ describe('cloud_worker entitlements & crypto', () => {
     expect(body.service).toBe('captionary-api');
   });
 
-  it('activates a valid sync code, binds deviceId, and signs Ed25519 token', async () => {
+  it('activates a valid sync code, binds deviceId and signs Ed25519 token', async () => {
     const db = new InMemoryD1();
     const code = generateSyncCode();
     db.entitlements.push({

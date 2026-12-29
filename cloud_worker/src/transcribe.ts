@@ -204,7 +204,7 @@ export async function handleCloudTranscribe(
     );
   }
 
-  // Verify against D1 that entitlement is active, unrevoked, and still bound to this deviceId.
+  // Verify against D1 that entitlement is active, unrevoked and still bound to this deviceId.
   const entRow = await env.DB.prepare(
     `SELECT id, device_id, tier, revoked, expires_at FROM entitlements WHERE id = ? LIMIT 1`,
   )
@@ -341,7 +341,7 @@ export async function handleCloudTranscribe(
   const conservativeMinSec = Math.ceil(audioBytes.byteLength / 8000);
   const reservedSec = Math.max(reportedDurationSec, conservativeMinSec, 15);
 
-  // Ensure rows exist, then atomically reserve only if within daily, monthly, and global caps.
+  // Ensure rows exist then atomically reserve only if within daily, monthly and global caps.
   await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO entitlement_usage_daily (entitlement_id, day_utc, audio_seconds, reserved_seconds, requests_count)

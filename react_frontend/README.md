@@ -1,6 +1,6 @@
 # Captionary web portal
 
-The Captionary portal is a static React 19, TypeScript, and Vite single-page
+The Captionary portal is a static React 19, TypeScript and Vite single-page
 application. It is deployed to Cloudflare Pages at
 [captionary.co.zw](https://captionary.co.zw). It is not the Cloud Pro
 transcription backend: that API runs separately in `cloud_worker/`.
@@ -9,15 +9,15 @@ transcription backend: that API runs separately in `cloud_worker/`.
 
 | Route | Purpose |
 |---|---|
-| `/` | Product home, workflow, and free/Pro comparison |
-| `/download` | APK releases, architecture-specific downloads, and checksums |
+| `/` | Product home, workflow and free/Pro comparison |
+| `/download` | APK releases, architecture-specific downloads and checksums |
 | `/upgrade` | USD Cloud Pro passes and device-linked Payonify checkout |
 | `/payment-confirmation` | Verifies order status and displays a Sync Code only after confirmation |
 | `/donate` | Optional external contribution methods |
 | `/about` | Project overview |
 | `/terms` | Privacy and terms information |
 
-`/downloads` redirects to `/download`, `/support` to `/donate`, and `/privacy` to
+`/downloads` redirects to `/download`, `/support` to `/donate` and `/privacy` to
 `/terms`. The `public/_redirects` file provides the SPA fallback needed by
 Cloudflare Pages for direct navigation to client-side routes.
 
@@ -32,7 +32,7 @@ verified.
 Public browser configuration is defined in `src/config/public.ts` and may be
 overridden with `VITE_*` variables in a local `.env` file. Every `VITE_*` value
 is compiled into public browser assets. Use only public URLs and metadata there;
-never put Payonify credentials, Worker secrets, or R2 upload keys in the
+never put Payonify credentials, Worker secrets or R2 upload keys in the
 frontend. Optional donation links and receive addresses are disabled when their
 public destination is empty.
 

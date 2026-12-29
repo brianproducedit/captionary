@@ -13,13 +13,13 @@ const WORKFLOW_STEPS = [
     icon: 'graphic_eq',
     title: 'Create your captions',
     description:
-      'Start with on-device Whisper, or opt into Cloud Pro Whisper Large v3 Turbo.',
+      'Start with on-device Whisper or opt into Cloud Pro Whisper Large v3 Turbo.',
   },
   {
     icon: 'movie_edit',
     title: 'Style and export',
     description:
-      'Make the captions yours, then export a finished video back to your device.',
+      'Make the captions yours then export a finished video back to your device.',
   },
 ];
 
@@ -110,7 +110,7 @@ export const HomePage: React.FC = () => {
               style={{ color: 'var(--color-on-surface-variant)' }}
             >
               Turn videos into captioned clips on Android. Start with free
-              on-device transcription, then choose Cloud Pro when you want cloud
+              on-device transcription then choose Cloud Pro when you want cloud
               AI and clean exports.
             </p>
 

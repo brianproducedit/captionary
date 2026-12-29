@@ -1,5 +1,5 @@
 /** Public client configuration loaded from `react_frontend/.env` (`VITE_*`).
- * Never put payment Integration IDs, API keys, or R2 upload secrets here.
+ * Never put payment Integration IDs, API keys or R2 upload secrets here.
  */
 const env = import.meta.env;
 

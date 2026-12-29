@@ -197,7 +197,7 @@ export async function handleCreateCheckout(
   if (!isValidCheckoutTier(body.tier)) {
     return errorResponse(
       request,
-      'Invalid tier. Must be "pass24h", "pass30d", or "pass365d".',
+      'Invalid tier. Must be "pass24h", "pass30d" or "pass365d".',
       400,
       'INVALID_TIER',
     );

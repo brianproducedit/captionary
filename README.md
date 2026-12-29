@@ -13,15 +13,15 @@ original video stays on the device.
 
 ## Current project status
 
-- Flutter Android app source version: `1.0.2+4` (`flutter_mobile/pubspec.yaml`).
-- Android APKs are distributed through [Captionary Downloads](https://captionary.co.zw/download), Cloudflare R2, and [GitHub Releases](https://github.com/brianproducedit/captionary/releases). The app is not yet published on Google Play.
+- Flutter Android app source version: `1.0.3+6` (`flutter_mobile/pubspec.yaml`).
+- Android APKs are distributed through [Captionary Downloads](https://captionary.co.zw/download), Cloudflare R2 and [GitHub Releases](https://github.com/brianproducedit/captionary/releases). The app is not yet published on Google Play.
 - The React portal is a static Cloudflare Pages site at [captionary.co.zw](https://captionary.co.zw).
 - The Cloudflare Worker API is configured at `api.captionary.co.zw`; public model and APK files use `models.captionary.co.zw`.
-- Payonify hosted checkout, accountless Sync Code activation/recovery, and Cloud Pro transcription are implemented. The roadmap still marks the full Payonify-to-device-to-transcription/export acceptance flow and production cutover as pending.
+- Payonify hosted checkout, accountless Sync Code activation/recovery and Cloud Pro transcription are implemented. The roadmap still marks the full Payonify-to-device-to-transcription/export acceptance flow and production cutover as pending.
 - As of the latest AdMob check on 2026-12-29, AdMob showed account verification and app verification incomplete. Debug builds use Google's sample test banner; live ad serving requires AdMob readiness and a supported public app-store listing.
 
 See [the active roadmaps](docs/roadmaps/README.md) for phase status and
-remaining acceptance gates, and the [Android versioning and release guide](docs/ANDROID_VERSIONING_AND_RELEASE.md)
+remaining acceptance gates and the [Android versioning and release guide](docs/ANDROID_VERSIONING_AND_RELEASE.md)
 for preparing a tagged APK release.
 
 ## Product features
@@ -29,8 +29,8 @@ for preparing a tagged APK release.
 ### Transcription and editing
 
 - Free, on-device Whisper transcription works without sending the source video or audio to a server.
-- Optional Cloud Pro transcription uses Cloudflare Workers AI (`@cf/openai/whisper-large-v3-turbo`). The app extracts and compresses audio locally, uploads audio chunks over HTTPS, and removes temporary audio files after processing.
-- Edit and style subtitles in the studio, then burn them into a local video export.
+- Optional Cloud Pro transcription uses Cloudflare Workers AI (`@cf/openai/whisper-large-v3-turbo`). The app extracts and compresses audio locally, uploads audio chunks over HTTPS and removes temporary audio files after processing.
+- Edit and style subtitles in the studio then burn them into a local video export.
 - Exported videos are rendered on the user's device; video files are not uploaded to Cloudflare.
 
 ### Export quality and Pro passes
@@ -43,7 +43,7 @@ for preparing a tagged APK release.
 | Export resolution | Up to 720p | 1080p by default; optional output up to 4K when the source supports it |
 
 The export resolution is a cap, not an upscaler: selecting 4K does not add detail to
-lower-resolution footage, and cropping can reduce the resulting dimensions.
+lower-resolution footage and cropping can reduce the resulting dimensions.
 Rendering and watermark removal are local features and do not send video to the
 Cloudflare Worker.
 
@@ -57,7 +57,7 @@ Current one-time, manually renewed Cloud Pro offers are denominated in USD:
 
 The Worker enforces pass quotas and a separate account-wide daily capacity limit.
 Quotas and prices may change; the Worker is authoritative. Passes do not renew
-automatically. Sync Codes activate a pass in the app, and a one-time Recovery Key
+automatically. Sync Codes activate a pass in the app and a one-time Recovery Key
 supports accountless device recovery.
 
 ### Web portal
@@ -65,7 +65,7 @@ supports accountless device recovery.
 The React portal provides:
 
 - `/` — product home
-- `/download` — APKs, release information, and checksums
+- `/download` — APKs, release information and checksums
 - `/upgrade` — USD Cloud Pro plans and Payonify hosted checkout
 - `/payment-confirmation` — order verification and Sync Code display
 - `/donate` — optional external contribution rails
@@ -85,7 +85,7 @@ scripts/              Release and model-upload helpers
 docs/roadmaps/        Current implementation plans and acceptance gates
 ```
 
-The Worker exposes health, checkout, webhook, entitlement, recovery, and
+The Worker exposes health, checkout, webhook, entitlement, recovery and
 transcription endpoints. Payonify credentials and the entitlement signing key
 belong in Cloudflare Worker Secrets, never in the React bundle or APK.
 
@@ -104,7 +104,7 @@ flutter analyze
 `mock` uses in-memory services for UI work. `local` and `real` use the production
 on-device services; `real` is the default and also uses the public R2 model
 catalog. See [flutter_mobile/README.md](flutter_mobile/README.md) for device,
-export, AdMob, and signing details.
+export, AdMob and signing details.
 
 ### React portal
 

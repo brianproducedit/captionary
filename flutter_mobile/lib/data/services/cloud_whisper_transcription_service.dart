@@ -24,7 +24,7 @@ class CloudTranscriptionException implements Exception {
 /// (`@cf/openai/whisper-large-v3-turbo`).
 ///
 /// Compresses extracted audio locally, uploads chunk(s) over HTTPS, merges
-/// returned timestamps, and deletes temporary compressed audio immediately.
+/// returned timestamps and deletes temporary compressed audio immediately.
 class CloudWhisperTranscriptionService implements TranscriptionService {
   static const String cloudModelQuality = 'cloud';
 

@@ -1,13 +1,13 @@
 # Captionary Android app
 
-Captionary is an offline-first Flutter app for transcribing, styling, and
+Captionary is an offline-first Flutter app for transcribing, styling and
 exporting captions on Android. Free transcription uses Whisper on the device.
 Cloud Pro is optional: when selected, the app extracts and compresses audio
 locally, sends audio to the Captionary Worker for Cloudflare Workers AI
-transcription, and burns the returned captions into the video locally. The
+transcription and burns the returned captions into the video locally. The
 original video is not uploaded.
 
-**Source version:** `1.0.2+4` · **Application ID:** `com.captionary.captionary`
+**Source version:** `1.0.3+6` · **Application ID:** `com.captionary.captionary`
 · **Minimum Android:** 8.0 (API 26) · **Dart SDK constraint:** `^3.13.1`
 
 ## Run and develop
@@ -56,7 +56,7 @@ before running on-device Whisper.
 - Pro exports default to watermark-free 1080p. The watermark can be enabled
   manually.
 - Pro users can optionally select up to 2160p/4K. This is a maximum dimension
-  based on source geometry: lower-resolution footage is not upscaled, and crop
+  based on source geometry: lower-resolution footage is not upscaled and crop
   settings can lower the resulting resolution.
 - FFmpeg renders the completed video on the device. Cloud Pro does not upload
   or render video files.
@@ -83,7 +83,7 @@ Recovery Key for moving it to another device.
 - A failed banner load collapses its space. Check the Flutter console or
   Android Logcat for `[AdService] BannerAd ... failed to load` messages.
 - Real ad serving is separate from test ads and depends on AdMob account
-  verification, app-store linking, and app readiness review.
+  verification, app-store linking and app readiness review.
 
 See [Google's Flutter test ads guide](https://developers.google.com/admob/flutter/test-ads)
 before testing with a real AdMob unit. Do not click live ads while developing.
@@ -104,7 +104,7 @@ flutter build apk --release --dart-define=ADMOB_BANNER_ID=YOUR_BANNER_UNIT_ID
 
 Replace `YOUR_BANNER_UNIT_ID` with the AdMob banner unit ID. The
 `.env.example` contains Google's sample test IDs, not production IDs. For
-GitHub Actions releases, configure Android signing, AdMob, and R2 values in
+GitHub Actions releases, configure Android signing, AdMob and R2 values in
 repository Actions Secrets; never commit their values.
 
 Build APKs from this directory with `flutter build apk --release`. If invoking
@@ -116,13 +116,13 @@ logs; Gradle does not support a `--verbose` flag.
 ```text
 lib/
   core/          Export geometry, parsers, constants, performance utilities
-  data/models/   Media, transcription, entitlement, and export models
+  data/models/   Media, transcription, entitlement and export models
   data/services/ Whisper, cloud transcription, FFmpeg, R2, ads, storage
   providers/     Riverpod state and service selection
   screens/       Library, studio, languages, export, settings, Pro, donate
-  widgets/       Reusable studio, transcription, export, and navigation UI
+  widgets/       Reusable studio, transcription, export and navigation UI
 test/
-  unit/          Service, model, quota/client, and utility tests
+  unit/          Service, model, quota/client and utility tests
   widget/        Screen and widget behavior tests
 ```
 

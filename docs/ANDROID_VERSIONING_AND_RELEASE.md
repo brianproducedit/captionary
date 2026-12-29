@@ -1,6 +1,6 @@
 # Android Versioning and Release Guide
 
-This guide covers how Captionary's Flutter version, Android build number, Git tag,
+This guide covers how Captionary's Flutter version android build number, Git tag,
 and automated APK release fit together.
 
 ## What changes for the next release?
@@ -8,7 +8,7 @@ and automated APK release fit together.
 The current value in [`pubspec.yaml`](../flutter_mobile/pubspec.yaml) is:
 
 ```yaml
-version: 1.0.2+4
+version: 1.0.3+6
 ```
 
 Flutter uses the part before `+` as the user-facing version name and the part
@@ -74,7 +74,7 @@ repository root. Do not include the `v` prefix in the version argument:
 .\scripts\create-release-tag.ps1 -Version 1.0.3
 ```
 
-Starting from `1.0.2+4`, the script:
+Starting from `1.0.3+6`, the script:
 
 1. Changes `flutter_mobile/pubspec.yaml` to `version: 1.0.3+5`.
 2. Creates a commit named `chore(release): v1.0.3`.
@@ -114,7 +114,7 @@ verified that `main` and the release changes are ready to publish.
 Pushing a tag matching `v*.*.*` starts
 [the release workflow](../.github/workflows/release.yml). It builds a
 universal APK and ABI-specific APKs, verifies the APK signatures, generates
-checksums and release metadata, uploads release files to Cloudflare R2, and
+checksums and release metadata, uploads release files to Cloudflare R2 and
 creates or updates the GitHub Release.
 
 The workflow requires the Android signing and R2 repository secrets configured

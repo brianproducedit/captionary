@@ -76,7 +76,7 @@ describe('react portal & upgrade flow', () => {
     ).toBeInTheDocument();
   });
 
-  it('posts checkout creation, stores claimToken, and redirects to checkoutUrl', async () => {
+  it('posts checkout creation, stores claimToken and redirects to checkoutUrl', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({

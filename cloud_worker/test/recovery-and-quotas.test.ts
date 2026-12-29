@@ -68,7 +68,7 @@ class RecoveryD1 {
   }
 }
 
-describe('recovery keys, claim token protection, and kill switch', () => {
+describe('recovery keys, claim token protection and kill switch', () => {
   let privateKeyBase64: string;
 
   beforeAll(async () => {
@@ -136,7 +136,7 @@ describe('recovery keys, claim token protection, and kill switch', () => {
     expect(db.orders[0].issued_recovery_key).toBeNull();
   });
 
-  it('recovers license onto new device, rotates recovery key, and blocks old device on /api/transcribe', async () => {
+  it('recovers license onto new device, rotates recovery key and blocks old device on /api/transcribe', async () => {
     const db = new RecoveryD1();
     const initialRecKey = 'CAP-REC-AAAA-BBBB-CCCC-DDDD';
     db.entitlements.push({

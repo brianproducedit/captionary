@@ -1,5 +1,5 @@
 -- Migration 0003: Profitable tiers (pass30d, pass365d), claim-token protection,
--- hashed recovery keys, and license-bound + global quota reservation tables.
+-- hashed recovery keys and license-bound + global quota reservation tables.
 
 PRAGMA foreign_keys = OFF;
 

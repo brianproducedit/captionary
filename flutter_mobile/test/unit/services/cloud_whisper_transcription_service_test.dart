@@ -91,7 +91,7 @@ void main() {
     },
   );
 
-  test('compresses audio, sends Bearer token, merges chunk offsets, and cleans up temp files', () async {
+  test('compresses audio, sends Bearer token, merges chunk offsets and cleans up temp files', () async {
     final createdChunks = <String>[];
     // Simulate 25-minute WAV (32,000 bytes/sec * 1500s + 44 header)
     final longWav = File('${tempDir.path}/long.wav')
