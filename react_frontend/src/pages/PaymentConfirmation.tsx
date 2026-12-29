@@ -31,8 +31,15 @@ function readClaimToken(orderRef: string, searchParams: URLSearchParams): string
   const fromUrl = searchParams.get('claim')?.trim();
   if (fromUrl) return fromUrl;
   if (!orderRef) return '';
+  const storageKey = `captionary_claim_${orderRef}`;
   try {
-    return window.sessionStorage.getItem(`captionary_claim_${orderRef}`) ?? '';
+    const fromLocalStorage = window.localStorage.getItem(storageKey);
+    if (fromLocalStorage) return fromLocalStorage;
+  } catch {
+    // Continue to session storage for older checkouts and restricted browsers.
+  }
+  try {
+    return window.sessionStorage.getItem(storageKey) ?? '';
   } catch {
     return '';
   }
@@ -89,6 +96,20 @@ export const PaymentConfirmation: React.FC = () => {
             error: data.error || `Could not check order status (HTTP ${response.status}).`,
           });
           return 'error' as const;
+        }
+
+        if (data.status === 'paid' && data.syncCode) {
+          const storageKey = `captionary_claim_${ref}`;
+          try {
+            window.localStorage.removeItem(storageKey);
+          } catch {
+            // The code has been claimed; storage cleanup is best effort.
+          }
+          try {
+            window.sessionStorage.removeItem(storageKey);
+          } catch {
+            // The code has been claimed; storage cleanup is best effort.
+          }
         }
 
         setPollState((prev) => ({

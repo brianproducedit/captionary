@@ -6,6 +6,7 @@ import App from '../App';
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   window.sessionStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -111,7 +112,7 @@ describe('react portal & upgrade flow', () => {
     });
     const checkoutRequestUrl = new URL(String(fetchMock.mock.calls[0][0]));
     expect(checkoutRequestUrl.pathname).toBe('/api/checkout/create');
-    expect(window.sessionStorage.getItem('captionary_claim_ord_123')).toBe(
+    expect(window.localStorage.getItem('captionary_claim_ord_123')).toBe(
       'claim_secret_abc',
     );
     expect(assignMock).toHaveBeenCalledWith('https://checkout.payonify.com/cs_123');
@@ -149,6 +150,36 @@ describe('react portal & upgrade flow', () => {
       'href',
       'captionary://activate?code=CAP-BU9R-A33G',
     );
+  });
+
+  it('reads a cross-tab claim token from localStorage and clears it after reveal', async () => {
+    window.localStorage.setItem('captionary_claim_ord_shared_1', 'claim_secret_shared');
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        orderRef: 'ord_shared_1',
+        status: 'paid',
+        tier: 'pass30d',
+        syncCode: 'CAP-ABCD-EFGH',
+        recoveryKey: 'CAP-REC-1111-2222-3333-4444',
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter initialEntries={['/payment-confirmation?ref=ord_shared_1']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('30-Day Creator Pass Unlocked')).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0][0]).toContain('claim=claim_secret_shared');
+    expect(screen.getByTestId('sync-code-value')).toHaveTextContent('CAP-ABCD-EFGH');
+    await waitFor(() => {
+      expect(window.localStorage.getItem('captionary_claim_ord_shared_1')).toBeNull();
+    });
   });
 
   it('explains when payment is confirmed but this origin has no claim token', async () => {

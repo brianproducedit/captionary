@@ -127,14 +127,24 @@ export const UpgradePage: React.FC = () => {
         return;
       }
 
-      if (data.orderRef && data.claimToken) {
+      if (!data.orderRef || !data.claimToken) {
+        setError(
+          'The checkout API did not return a secure confirmation token. No payment was submitted.',
+        );
+        return;
+      }
+
+      const storageKey = `captionary_claim_${data.orderRef}`;
+      try {
+        window.localStorage.setItem(storageKey, data.claimToken);
+      } catch {
         try {
-          window.sessionStorage.setItem(
-            `captionary_claim_${data.orderRef}`,
-            data.claimToken,
-          );
+          window.sessionStorage.setItem(storageKey, data.claimToken);
         } catch {
-          // Ignore storage quota errors
+          setError(
+            'This browser is blocking checkout storage. Allow site storage and retry; no payment was submitted.',
+          );
+          return;
         }
       }
 
