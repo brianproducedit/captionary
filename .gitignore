@@ -46,6 +46,9 @@ r2/checksums.sha256
 scripts/node_modules/
 **/assets/models/*.bin
 docs/
+!docs/
+docs/*
+!docs/ANDROID_VERSIONING_AND_RELEASE.md
 *.bin
 
 # IDE and OS files

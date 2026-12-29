@@ -20,7 +20,9 @@ original video stays on the device.
 - Payonify hosted checkout, accountless Sync Code activation/recovery, and Cloud Pro transcription are implemented. The roadmap still marks the full Payonify-to-device-to-transcription/export acceptance flow and production cutover as pending.
 - As of the latest AdMob check on 2026-12-29, AdMob showed account verification and app verification incomplete. Debug builds use Google's sample test banner; live ad serving requires AdMob readiness and a supported public app-store listing.
 
-See [the active roadmaps](docs/roadmaps/README.md) for phase status and remaining acceptance gates.
+See [the active roadmaps](docs/roadmaps/README.md) for phase status and
+remaining acceptance gates, and the [Android versioning and release guide](docs/ANDROID_VERSIONING_AND_RELEASE.md)
+for preparing a tagged APK release.
 
 ## Product features
 
