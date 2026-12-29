@@ -150,4 +150,31 @@ describe('react portal & upgrade flow', () => {
       'captionary://activate?code=CAP-BU9R-A33G',
     );
   });
+
+  it('explains when payment is confirmed but this origin has no claim token', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        orderRef: 'ord_paid_without_claim',
+        status: 'paid',
+        tier: 'pass30d',
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter
+        initialEntries={['/payment-confirmation?ref=ord_paid_without_claim']}
+      >
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Payment confirmed' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Return to the same browser tab and site where you started checkout/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for Payonify webhook confirmation/i)).not.toBeInTheDocument();
+  });
 });

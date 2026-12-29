@@ -6,12 +6,17 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:3000',
 ]);
 
+export function getAllowedOrigin(origin: string | null): string | null {
+  return origin && ALLOWED_ORIGINS.has(origin) ? origin : null;
+}
+
 export function buildCorsHeaders(request: Request): Headers {
   const headers = new Headers();
   const origin = request.headers.get('Origin');
+  const allowedOrigin = getAllowedOrigin(origin);
 
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    headers.set('Access-Control-Allow-Origin', origin);
+  if (allowedOrigin) {
+    headers.set('Access-Control-Allow-Origin', allowedOrigin);
     headers.set('Vary', 'Origin');
   } else if (!origin) {
     // Non-browser native mobile clients

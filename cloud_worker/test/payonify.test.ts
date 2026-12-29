@@ -249,7 +249,10 @@ describe('Payonify sandbox integration', () => {
     const createRes = await worker.fetch(
       new Request('https://api.captionary.co.zw/api/checkout/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://localhost:5173',
+        },
         body: JSON.stringify({
           tier: 'pass365d',
           deviceId: 'device-uuid-9876',
@@ -275,9 +278,16 @@ describe('Payonify sandbox integration', () => {
     const authHeader = (fetchInit?.headers as Record<string, string>).Authorization;
     expect(authHeader).toBe(`Basic ${btoa('pk_test_123:sk_test_456')}`);
     expect(db.orders[0]?.currency).toBe('USD');
-    expect(JSON.parse(String(fetchInit?.body))).toMatchObject({
+    const checkoutRequest = JSON.parse(String(fetchInit?.body)) as {
+      currency: string;
+      success_url: string;
+      cancel_url: string;
+    };
+    expect(checkoutRequest).toMatchObject({
       currency: 'usd',
     });
+    expect(new URL(checkoutRequest.success_url).origin).toBe('http://localhost:5173');
+    expect(new URL(checkoutRequest.cancel_url).origin).toBe('http://localhost:5173');
 
     // Simulate Payonify webhook
     const webhookPayload = JSON.stringify({

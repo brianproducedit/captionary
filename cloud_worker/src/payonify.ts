@@ -1,4 +1,4 @@
-import { errorResponse, jsonResponse } from './cors';
+import { errorResponse, getAllowedOrigin, jsonResponse } from './cors';
 import {
   generateClaimToken,
   generateRecoveryKey,
@@ -258,8 +258,11 @@ export async function handleCreateCheckout(
     )
     .run();
 
-  const successUrl = `https://captionary.co.zw/payment-confirmation?ref=${encodeURIComponent(orderId)}&session_id={CHECKOUT_SESSION_ID}`;
-  const cancelUrl = `https://captionary.co.zw/upgrade?cancelled=1`;
+  const returnOrigin =
+    getAllowedOrigin(request.headers.get('Origin')) ??
+    'https://captionary.co.zw';
+  const successUrl = `${returnOrigin}/payment-confirmation?ref=${encodeURIComponent(orderId)}&session_id={CHECKOUT_SESSION_ID}`;
+  const cancelUrl = `${returnOrigin}/upgrade?cancelled=1`;
 
   let payonifyRes: Response;
   try {

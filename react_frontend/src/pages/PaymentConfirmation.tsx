@@ -149,7 +149,9 @@ export const PaymentConfirmation: React.FC = () => {
   };
 
   if (orderRef) {
-    const isPaid = pollState.status === 'paid' && Boolean(pollState.syncCode);
+    const paymentReceived = pollState.status === 'paid';
+    const isPaid = paymentReceived && Boolean(pollState.syncCode);
+    const claimUnavailable = paymentReceived && !pollState.syncCode;
     const isFailed = pollState.status === 'failed' || pollState.status === 'cancelled';
 
     return (
@@ -174,7 +176,7 @@ export const PaymentConfirmation: React.FC = () => {
               className="w-20 h-20 rounded-full flex items-center justify-center"
               style={{
                 backgroundColor: '#1c1b1b',
-                color: isPaid
+                color: paymentReceived
                   ? 'var(--color-tertiary)'
                   : isFailed
                     ? '#ff8a80'
@@ -182,7 +184,7 @@ export const PaymentConfirmation: React.FC = () => {
               }}
             >
               <MaterialIcon
-                icon={isPaid ? 'verified' : isFailed ? 'cancel' : 'schedule'}
+                icon={paymentReceived ? 'verified' : isFailed ? 'cancel' : 'schedule'}
                 className="text-[44px]"
               />
             </div>
@@ -192,12 +194,12 @@ export const PaymentConfirmation: React.FC = () => {
               aria-live="polite"
               className="inline-flex items-center gap-2 px-4 py-1 rounded-full uppercase text-xs font-semibold"
               style={{
-                backgroundColor: isPaid
+                backgroundColor: paymentReceived
                   ? 'rgba(66, 165, 71, 0.16)'
                   : isFailed
                     ? 'rgba(244, 67, 54, 0.16)'
                     : 'rgba(255, 193, 7, 0.15)',
-                color: isPaid
+                color: paymentReceived
                   ? 'var(--color-tertiary)'
                   : isFailed
                     ? '#ff8a80'
@@ -206,6 +208,8 @@ export const PaymentConfirmation: React.FC = () => {
             >
               {isPaid
                 ? 'Verified via Payonify'
+                : claimUnavailable
+                  ? 'Payment received'
                 : isFailed
                   ? `Payment ${pollState.status}`
                   : 'Checking payment status'}
@@ -220,6 +224,8 @@ export const PaymentConfirmation: React.FC = () => {
             >
               {isPaid
                 ? `${tierDisplayName(pollState.tier)} Unlocked`
+                : claimUnavailable
+                  ? 'Payment confirmed'
                 : isFailed
                   ? 'Checkout was not completed'
                   : 'Confirming your Payonify payment'}
@@ -235,6 +241,8 @@ export const PaymentConfirmation: React.FC = () => {
             >
               {isPaid
                 ? 'Copy your Sync Code below or tap Open in Captionary App to activate Cloud AI Pro on your device.'
+                : claimUnavailable
+                  ? 'Payonify confirmed this payment, but this browser session cannot access the private activation claim token. Return to the same browser tab and site where you started checkout to reveal your codes. Do not pay again.'
                 : isFailed
                   ? 'No charge was settled for this order. You can start a new checkout anytime.'
                   : pollState.error ||
@@ -254,18 +262,18 @@ export const PaymentConfirmation: React.FC = () => {
                 color: 'var(--color-primary)',
               },
               {
-                title: isPaid
+                title: paymentReceived
                   ? 'Payment received'
                   : isFailed
                     ? 'Payment not completed'
                     : 'Checking payment',
-                detail: isPaid
+                detail: paymentReceived
                   ? 'Provider confirmed'
                   : isFailed
                     ? 'No charge settled'
                     : 'Waiting for provider',
-                icon: isPaid ? 'check_circle' : isFailed ? 'cancel' : 'schedule',
-                color: isPaid
+                icon: paymentReceived ? 'check_circle' : isFailed ? 'cancel' : 'schedule',
+                color: paymentReceived
                   ? 'var(--color-tertiary)'
                   : isFailed
                     ? '#ff8a80'
@@ -273,7 +281,11 @@ export const PaymentConfirmation: React.FC = () => {
               },
               {
                 title: 'Activate your pass',
-                detail: isPaid ? 'Use your Sync Code' : 'Code after confirmation',
+                detail: isPaid
+                  ? 'Use your Sync Code'
+                  : claimUnavailable
+                    ? 'Return to checkout session'
+                    : 'Code after confirmation',
                 icon: 'smartphone',
                 color: 'var(--color-secondary)',
               },
@@ -407,7 +419,7 @@ export const PaymentConfirmation: React.FC = () => {
             </div>
           ) : (
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-              {!isFailed ? (
+              {!isFailed && !claimUnavailable ? (
                 <button
                   type="button"
                   onClick={() => void fetchOrderStatus(orderRef)}
@@ -424,14 +436,18 @@ export const PaymentConfirmation: React.FC = () => {
                 </button>
               ) : null}
               <Link
-                to="/upgrade"
+                to={claimUnavailable ? '/' : '/upgrade'}
                 className="rounded-full px-6 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)]"
                 style={{
                   backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
                   color: '#ffffff',
                 }}
               >
-                {isFailed ? 'Try upgrade again' : 'Back to upgrade'}
+                {isFailed
+                  ? 'Try upgrade again'
+                  : claimUnavailable
+                    ? 'Back to Captionary'
+                    : 'Back to upgrade'}
               </Link>
             </div>
           )}
