@@ -1,0 +1,20 @@
+name = "captionary-api"
+main = "src/index.ts"
+compatibility_date = "2026-09-17"
+workers_dev = true
+
+# Custom domain routing (auto-provisions DNS + SSL in captionary.co.zw zone)
+routes = [
+  { pattern = "api.captionary.co.zw", custom_domain = true }
+]
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "captionary-db"
+# Created via: npx wrangler d1 create captionary-db
+database_id = "d9935245-42e9-4796-95e0-7810d830e78d"
+migrations_dir = "migrations"
+

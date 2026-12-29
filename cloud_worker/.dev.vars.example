@@ -1,0 +1,11 @@
+# Copy to cloud_worker/.dev.vars for local `wrangler dev` testing (GITIGNORED).
+# Generate ENTITLEMENT_SIGNING_KEY with: npm run keygen
+
+ENTITLEMENT_SIGNING_KEY=replace-with-pkcs8-base64-ed25519-private-key
+ENTITLEMENT_PUBLIC_KEY=replace-with-spki-base64-ed25519-public-key
+
+# Payonify Sandbox Secrets (Phase 3) — pk_test_... / sk_test_... / whsec_...
+PAYONIFY_ENV=sandbox
+PAYONIFY_PUBLISHABLE_KEY=
+PAYONIFY_SECRET_KEY=
+PAYONIFY_WEBHOOK_SECRET=

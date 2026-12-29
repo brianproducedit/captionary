@@ -108,7 +108,7 @@ jobs:
         working-directory: .
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
-          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || 'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev' }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || 'https://models.captionary.co.zw' }}
         run: |
           cd flutter_mobile/build/app/outputs/flutter-apk
           # Generate SHA256 checksums with relative filenames

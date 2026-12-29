@@ -20,10 +20,10 @@ export const publicConfig = {
   githubReleasesUrl: env.VITE_GITHUB_RELEASES_URL || 'https://captionary.co.zw/download',
   r2PublicBaseUrl:
     env.VITE_R2_PUBLIC_BASE_URL ||
-    'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks',
+    'https://models.captionary.co.zw/apks',
   latestReleaseApiUrl:
     env.VITE_LATEST_RELEASE_API_URL ||
-    'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/latest-release.json',
+    'https://models.captionary.co.zw/apks/latest-release.json',
   defaultVersion: env.VITE_DEFAULT_VERSION || '1.0.1',
   minAndroidVersion: env.VITE_MIN_ANDROID_VERSION || 'Android 8.0+ (API 26)',
   recommendedRam: env.VITE_RECOMMENDED_RAM || '4 GB+ RAM',

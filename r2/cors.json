@@ -4,8 +4,9 @@
       "http://localhost:5173",
       "http://localhost:3000",
       "https://captionary.co.zw",
-      "https://models.captionary.co.zw",
-      "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev"
+      "https://www.captionary.co.zw",
+      "https://captionary.pages.dev",
+      "https://models.captionary.co.zw"
     ],
     "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["Range", "Origin", "Accept"],

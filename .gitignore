@@ -63,6 +63,10 @@ Thumbs.db
 *.userosscache
 *.sln.docstates
 
+# Cloudflare Worker local state & secrets
+cloud_worker/.wrangler/
+cloud_worker/.dev.vars
+
 # Logs and temporary files
 *.log
 *.tmp

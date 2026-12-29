@@ -180,7 +180,7 @@ class R2LanguagePackService implements LanguagePackService {
     schemaVersion: 1,
     catalogVersion: 1791797971155,
     updatedAt: DateTime.parse('2026-10-12T09:39:31.155Z'),
-    baseUrl: 'https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev',
+    baseUrl: 'https://models.captionary.co.zw',
     defaultLanguage: 'en',
     models: [
       const CatalogModel(
