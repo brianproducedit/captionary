@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/services/entitlement_service.dart';
 import 'engagement_provider.dart';
 
-enum SubscriptionTier { free, pass24h, creatorPro }
+enum SubscriptionTier { free, pass24h, pass30d, pass365d, creatorPro }
 
 extension SubscriptionTierX on SubscriptionTier {
   String get displayName {
@@ -15,6 +15,10 @@ extension SubscriptionTierX on SubscriptionTier {
         return 'Free Beta';
       case SubscriptionTier.pass24h:
         return '24-Hour Pass';
+      case SubscriptionTier.pass30d:
+        return '30-Day Creator Pass';
+      case SubscriptionTier.pass365d:
+        return '365-Day Cloud Pro';
       case SubscriptionTier.creatorPro:
         return 'Creator Pro';
     }
@@ -26,6 +30,10 @@ extension SubscriptionTierX on SubscriptionTier {
         return '\$0';
       case SubscriptionTier.pass24h:
         return '\$0.99';
+      case SubscriptionTier.pass30d:
+        return '\$3.99';
+      case SubscriptionTier.pass365d:
+        return '\$19.99';
       case SubscriptionTier.creatorPro:
         return '\$7.99';
     }
@@ -37,10 +45,19 @@ extension SubscriptionTierX on SubscriptionTier {
         return 'Free Forever';
       case SubscriptionTier.pass24h:
         return '24-Hour Access';
+      case SubscriptionTier.pass30d:
+        return '30-Day Access • Manual Renewal';
+      case SubscriptionTier.pass365d:
+        return '365-Day Access • Manual Renewal';
       case SubscriptionTier.creatorPro:
-        return 'One-time • Lifetime Access';
+        return 'Legacy Pro Access';
     }
   }
+
+  bool get isTimedPass =>
+      this == SubscriptionTier.pass24h ||
+      this == SubscriptionTier.pass30d ||
+      this == SubscriptionTier.pass365d;
 }
 
 class SubscriptionState {
@@ -58,7 +75,7 @@ class SubscriptionState {
 
   bool get isPro {
     if (tier == SubscriptionTier.creatorPro) return true;
-    if (tier == SubscriptionTier.pass24h && passExpiresAt != null) {
+    if (tier.isTimedPass && passExpiresAt != null) {
       return passExpiresAt!.isAfter(DateTime.now());
     }
     return false;
@@ -122,10 +139,15 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
 
     if (tierStr == SubscriptionTier.creatorPro.name) {
       initialTier = SubscriptionTier.creatorPro;
-    } else if (tierStr == SubscriptionTier.pass24h.name && expiryMs != null) {
-      expiry = DateTime.fromMillisecondsSinceEpoch(expiryMs);
-      if (expiry.isAfter(DateTime.now())) {
-        initialTier = SubscriptionTier.pass24h;
+    } else if (expiryMs != null) {
+      final candidate = SubscriptionTier.values
+          .where((t) => t.isTimedPass && t.name == tierStr)
+          .firstOrNull;
+      if (candidate != null) {
+        expiry = DateTime.fromMillisecondsSinceEpoch(expiryMs);
+        if (expiry.isAfter(DateTime.now())) {
+          initialTier = candidate;
+        }
       }
     }
 
@@ -162,10 +184,14 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   }) async {
     final prefs = _prefs ?? await SharedPreferences.getInstance();
     DateTime? expiry;
-    if (tier == SubscriptionTier.pass24h) {
-      expiry =
-          expiresAt ??
-          DateTime.now().add(duration ?? const Duration(hours: 24));
+    if (tier.isTimedPass) {
+      final defaultDuration = switch (tier) {
+        SubscriptionTier.pass24h => const Duration(hours: 24),
+        SubscriptionTier.pass30d => const Duration(days: 30),
+        SubscriptionTier.pass365d => const Duration(days: 365),
+        _ => const Duration(hours: 24),
+      };
+      expiry = expiresAt ?? DateTime.now().add(duration ?? defaultDuration);
       await prefs.setInt(_prefsKeyPassExpiry, expiry.millisecondsSinceEpoch);
     } else {
       await prefs.remove(_prefsKeyPassExpiry);
@@ -227,6 +253,22 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
       entitlementToken: result.token,
     );
     return true;
+  }
+
+  Future<EntitlementRecoveryResult> recoverLicense(String recoveryKey) async {
+    if (state.deviceId.isEmpty) {
+      await _init();
+    }
+    final result = await _entitlementService.recoverLicense(
+      recoveryKey: recoveryKey,
+      deviceId: state.deviceId,
+    );
+    await unlockTier(
+      result.tier,
+      expiresAt: result.expiresAt,
+      entitlementToken: result.token,
+    );
+    return result;
   }
 }
 

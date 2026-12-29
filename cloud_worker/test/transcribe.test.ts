@@ -5,12 +5,34 @@ import type { EntitlementRow, Env } from '../src/types';
 
 class TranscribeInMemoryD1 {
   entitlements: EntitlementRow[] = [];
-  aiUsage: Array<{
-    device_id: string;
+  dailyUsage: Array<{
+    entitlement_id: string;
     day_utc: string;
     audio_seconds: number;
+    reserved_seconds: number;
     requests_count: number;
   }> = [];
+  monthlyUsage: Array<{
+    entitlement_id: string;
+    month_utc: string;
+    audio_seconds: number;
+    reserved_seconds: number;
+    requests_count: number;
+  }> = [];
+  globalUsage: Array<{
+    day_utc: string;
+    audio_seconds: number;
+    reserved_seconds: number;
+    requests_count: number;
+  }> = [];
+
+  async batch(stmts: Array<{ run: () => Promise<unknown> }>) {
+    const out = [];
+    for (const s of stmts) {
+      out.push(await s.run());
+    }
+    return out;
+  }
 
   prepare(query: string) {
     const db = this;
@@ -26,30 +48,114 @@ class TranscribeInMemoryD1 {
           const id = bound[0] as string;
           return (db.entitlements.find((e) => e.id === id) ?? null) as T | null;
         }
-        if (query.includes('FROM ai_usage')) {
-          const [deviceId, dayUtc] = bound as [string, string];
-          return (db.aiUsage.find(
-            (u) => u.device_id === deviceId && u.day_utc === dayUtc,
+        if (query.includes('FROM entitlement_usage_daily')) {
+          const [entId, dayUtc] = bound as [string, string];
+          return (db.dailyUsage.find(
+            (u) => u.entitlement_id === entId && u.day_utc === dayUtc,
           ) ?? null) as T | null;
+        }
+        if (query.includes('FROM entitlement_usage_monthly')) {
+          const [entId, monthUtc] = bound as [string, string];
+          return (db.monthlyUsage.find(
+            (u) => u.entitlement_id === entId && u.month_utc === monthUtc,
+          ) ?? null) as T | null;
+        }
+        if (query.includes('FROM global_ai_usage')) {
+          const [dayUtc] = bound as [string];
+          return (db.globalUsage.find((u) => u.day_utc === dayUtc) ?? null) as T | null;
         }
         return null;
       },
       async run() {
-        if (query.includes('INSERT INTO ai_usage')) {
-          const [deviceId, dayUtc, sec] = bound as [string, string, number];
-          const existing = db.aiUsage.find(
-            (u) => u.device_id === deviceId && u.day_utc === dayUtc,
-          );
-          if (existing) {
-            existing.audio_seconds += sec;
-            existing.requests_count += 1;
-          } else {
-            db.aiUsage.push({
-              device_id: deviceId,
+        if (query.includes('INSERT OR IGNORE INTO entitlement_usage_daily')) {
+          const [entId, dayUtc] = bound as [string, string];
+          if (!db.dailyUsage.some((u) => u.entitlement_id === entId && u.day_utc === dayUtc)) {
+            db.dailyUsage.push({
+              entitlement_id: entId,
               day_utc: dayUtc,
-              audio_seconds: sec,
-              requests_count: 1,
+              audio_seconds: 0,
+              reserved_seconds: 0,
+              requests_count: 0,
             });
+          }
+          return { meta: { changes: 1 } };
+        }
+        if (query.includes('INSERT OR IGNORE INTO entitlement_usage_monthly')) {
+          const [entId, monthUtc] = bound as [string, string];
+          if (!db.monthlyUsage.some((u) => u.entitlement_id === entId && u.month_utc === monthUtc)) {
+            db.monthlyUsage.push({
+              entitlement_id: entId,
+              month_utc: monthUtc,
+              audio_seconds: 0,
+              reserved_seconds: 0,
+              requests_count: 0,
+            });
+          }
+          return { meta: { changes: 1 } };
+        }
+        if (query.includes('INSERT OR IGNORE INTO global_ai_usage')) {
+          const [dayUtc] = bound as [string];
+          if (!db.globalUsage.some((u) => u.day_utc === dayUtc)) {
+            db.globalUsage.push({
+              day_utc: dayUtc,
+              audio_seconds: 0,
+              reserved_seconds: 0,
+              requests_count: 0,
+            });
+          }
+          return { meta: { changes: 1 } };
+        }
+        if (query.includes('UPDATE entitlement_usage_daily')) {
+          if (query.includes('SET reserved_seconds = reserved_seconds +')) {
+            const [resSec, entId, dayUtc] = bound as [number, string, string];
+            const row = db.dailyUsage.find((u) => u.entitlement_id === entId && u.day_utc === dayUtc);
+            if (row) {
+              row.reserved_seconds += resSec;
+              row.requests_count += 1;
+            }
+          } else if (query.includes('SET audio_seconds = audio_seconds +')) {
+            const [sec, resSec, entId, dayUtc] = bound as [number, number, string, string];
+            const row = db.dailyUsage.find((u) => u.entitlement_id === entId && u.day_utc === dayUtc);
+            if (row) {
+              row.audio_seconds += sec;
+              row.reserved_seconds = Math.max(0, row.reserved_seconds - resSec);
+            }
+          }
+          return { meta: { changes: 1 } };
+        }
+        if (query.includes('UPDATE entitlement_usage_monthly')) {
+          if (query.includes('SET reserved_seconds = reserved_seconds +')) {
+            const [resSec, entId, monthUtc] = bound as [number, string, string];
+            const row = db.monthlyUsage.find((u) => u.entitlement_id === entId && u.month_utc === monthUtc);
+            if (row) {
+              row.reserved_seconds += resSec;
+              row.requests_count += 1;
+            }
+          } else if (query.includes('SET audio_seconds = audio_seconds +')) {
+            const [sec, resSec, entId, monthUtc] = bound as [number, number, string, string];
+            const row = db.monthlyUsage.find((u) => u.entitlement_id === entId && u.month_utc === monthUtc);
+            if (row) {
+              row.audio_seconds += sec;
+              row.reserved_seconds = Math.max(0, row.reserved_seconds - resSec);
+            }
+          }
+          return { meta: { changes: 1 } };
+        }
+        if (query.includes('UPDATE global_ai_usage')) {
+          if (query.includes('SET reserved_seconds = reserved_seconds +')) {
+            const [resSec, dayUtc] = bound as [number, string];
+            const row = db.globalUsage.find((u) => u.day_utc === dayUtc);
+            if (row) {
+              row.reserved_seconds += resSec;
+              row.requests_count += 1;
+            }
+          } else if (query.includes('SET audio_seconds = audio_seconds +')) {
+            const [sec, resSec, dayUtc] = bound as [number, number, string];
+            const row = db.globalUsage.find((u) => u.day_utc === dayUtc);
+            if (row) {
+              row.audio_seconds += sec;
+              row.reserved_seconds = Math.max(0, row.reserved_seconds - resSec);
+            }
           }
           return { meta: { changes: 1 } };
         }
@@ -195,10 +301,11 @@ describe('POST /api/transcribe (Workers AI Whisper Large v3 Turbo)', () => {
       activated_at: Date.now(),
       revoked: 0,
     });
-    db.aiUsage.push({
-      device_id: 'device-pro-1111',
+    db.dailyUsage.push({
+      entitlement_id: 'ent_pro_1',
       day_utc: new Date().toISOString().slice(0, 10),
-      audio_seconds: 7200,
+      audio_seconds: 3600,
+      reserved_seconds: 0,
       requests_count: 10,
     });
 
@@ -270,8 +377,9 @@ describe('POST /api/transcribe (Workers AI Whisper Large v3 Turbo)', () => {
       { startMs: 200, endMs: 2500, text: 'Makadii henyu' },
       { startMs: 2600, endMs: 6200, text: 'Tiripo kana makadiiwo' },
     ]);
-    expect(db.aiUsage.length).toBe(1);
-    expect(db.aiUsage[0].requests_count).toBe(1);
-    expect(db.aiUsage[0].audio_seconds).toBe(7);
+    expect(db.dailyUsage.length).toBe(1);
+    expect(db.dailyUsage[0].requests_count).toBe(1);
+    expect(db.dailyUsage[0].audio_seconds).toBe(7);
+    expect(db.dailyUsage[0].reserved_seconds).toBe(0);
   });
 });

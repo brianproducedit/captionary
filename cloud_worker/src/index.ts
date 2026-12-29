@@ -2,6 +2,7 @@ import { errorResponse, handleCorsPreflight, jsonResponse } from './cors';
 import {
   handleActivateEntitlement,
   handleEntitlementStatus,
+  handleRecoverEntitlement,
 } from './entitlements';
 import {
   handleCheckoutStatus,
@@ -41,6 +42,13 @@ export default {
           return errorResponse(request, 'Method not allowed.', 405);
         }
         return await handleEntitlementStatus(request, env);
+      }
+
+      if (path === '/api/entitlements/recover') {
+        if (request.method !== 'POST') {
+          return errorResponse(request, 'Method not allowed.', 405);
+        }
+        return await handleRecoverEntitlement(request, env);
       }
 
       if (path === '/api/checkout/create') {

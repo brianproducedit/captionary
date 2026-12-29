@@ -1,10 +1,15 @@
 import { errorResponse, jsonResponse } from './cors';
-import { generateSyncCode, hashSyncCode } from './crypto';
+import {
+  generateClaimToken,
+  generateRecoveryKey,
+  generateSyncCode,
+  hashSecretToken,
+  hashSyncCode,
+} from './crypto';
 import type { Env, OrderRow, ProTier } from './types';
 
 const PAYONIFY_API_BASE = 'https://api.payonify.com/v1';
 const WEBHOOK_TOLERANCE_SECONDS = 300; // 5 minutes per Payonify docs
-const PASS_24H_MS = 24 * 60 * 60 * 1000;
 
 const TIER_CATALOG: Record<
   ProTier,
@@ -12,16 +17,24 @@ const TIER_CATALOG: Record<
 > = {
   pass24h: {
     unitAmountCents: 99,
-    name: 'Captionary 24-Hour Pass',
+    name: 'Captionary 24-Hour Cloud Pass (90 min)',
+  },
+  pass30d: {
+    unitAmountCents: 399,
+    name: 'Captionary 30-Day Creator Pass (300 min)',
+  },
+  pass365d: {
+    unitAmountCents: 1999,
+    name: 'Captionary 365-Day Cloud Pro Pass (600 min/mo)',
   },
   creatorPro: {
     unitAmountCents: 799,
-    name: 'Captionary Creator Pro (Lifetime)',
+    name: 'Captionary Creator Pro (Legacy)',
   },
 };
 
-function isValidTier(tier: unknown): tier is ProTier {
-  return tier === 'pass24h' || tier === 'creatorPro';
+function isValidCheckoutTier(tier: unknown): tier is 'pass24h' | 'pass30d' | 'pass365d' {
+  return tier === 'pass24h' || tier === 'pass30d' || tier === 'pass365d';
 }
 
 function isValidDeviceId(deviceId: unknown): deviceId is string {
@@ -104,52 +117,66 @@ async function fulfillPaidOrder(
   db: D1Database,
   order: OrderRow,
   now: number,
-): Promise<string> {
+): Promise<{ syncCode: string; recoveryKey: string | null }> {
   if (order.status === 'paid' && order.issued_sync_code) {
-    return order.issued_sync_code;
+    return {
+      syncCode: order.issued_sync_code,
+      recoveryKey: order.issued_recovery_key ?? null,
+    };
   }
 
   const syncCode = generateSyncCode();
   const syncCodeHash = await hashSyncCode(syncCode);
+  const recoveryKey = generateRecoveryKey();
+  const recoveryKeyHash = await hashSecretToken(recoveryKey);
   const entitlementId = `ent_${crypto.randomUUID()}`;
-  const expiresAt = order.tier === 'pass24h' ? now + PASS_24H_MS : null;
 
   await db
     .prepare(
       `UPDATE orders
-       SET status = 'paid', paid_at = ?, issued_sync_code = ?
+       SET status = 'paid', paid_at = ?, issued_sync_code = ?, issued_recovery_key = ?
        WHERE id = ? AND status != 'paid'`,
     )
-    .bind(now, syncCode, order.id)
+    .bind(now, syncCode, recoveryKey, order.id)
     .run();
 
   // Re-read in case a concurrent webhook/poll fulfilled first
   const refreshed = await db
-    .prepare(`SELECT status, issued_sync_code FROM orders WHERE id = ? LIMIT 1`)
+    .prepare(
+      `SELECT status, issued_sync_code, issued_recovery_key FROM orders WHERE id = ? LIMIT 1`,
+    )
     .bind(order.id)
-    .first<{ status: string; issued_sync_code: string | null }>();
+    .first<{
+      status: string;
+      issued_sync_code: string | null;
+      issued_recovery_key: string | null;
+    }>();
 
   if (refreshed?.status === 'paid' && refreshed.issued_sync_code !== syncCode) {
-    return refreshed.issued_sync_code ?? syncCode;
+    return {
+      syncCode: refreshed.issued_sync_code ?? syncCode,
+      recoveryKey: refreshed.issued_recovery_key,
+    };
   }
 
+  // Expiry clock starts on first activation, not at payment time.
   await db
     .prepare(
       `INSERT OR IGNORE INTO entitlements
-       (id, order_id, device_id, tier, sync_code_hash, expires_at, created_at, activated_at, revoked)
-       VALUES (?, ?, NULL, ?, ?, ?, ?, NULL, 0)`,
+       (id, order_id, device_id, tier, sync_code_hash, recovery_key_hash, expires_at, created_at, activated_at, revoked)
+       VALUES (?, ?, NULL, ?, ?, ?, NULL, ?, NULL, 0)`,
     )
     .bind(
       entitlementId,
       order.id,
       order.tier,
       syncCodeHash,
-      expiresAt,
+      recoveryKeyHash,
       now,
     )
     .run();
 
-  return syncCode;
+  return { syncCode, recoveryKey };
 }
 
 export async function handleCreateCheckout(
@@ -167,10 +194,10 @@ export async function handleCreateCheckout(
     return errorResponse(request, 'Invalid JSON body.', 400, 'INVALID_JSON');
   }
 
-  if (!isValidTier(body.tier)) {
+  if (!isValidCheckoutTier(body.tier)) {
     return errorResponse(
       request,
-      'Invalid tier. Must be "pass24h" or "creatorPro".',
+      'Invalid tier. Must be "pass24h", "pass30d", or "pass365d".',
       400,
       'INVALID_TIER',
     );
@@ -181,6 +208,18 @@ export async function handleCreateCheckout(
       'Missing or invalid deviceId.',
       400,
       'INVALID_DEVICE_ID',
+    );
+  }
+  if (
+    body.currency !== undefined &&
+    (typeof body.currency !== 'string' ||
+      body.currency.trim().toLowerCase() !== 'usd')
+  ) {
+    return errorResponse(
+      request,
+      'Only USD checkout is supported.',
+      400,
+      'UNSUPPORTED_CURRENCY',
     );
   }
 
@@ -197,19 +236,26 @@ export async function handleCreateCheckout(
 
   const tier = body.tier;
   const deviceId = body.deviceId.trim();
-  const currency =
-    typeof body.currency === 'string' && body.currency.trim().toLowerCase() === 'zwg'
-      ? 'zwg'
-      : 'usd';
+  const currency = 'usd';
   const catalogItem = TIER_CATALOG[tier];
   const orderId = `ord_${crypto.randomUUID()}`;
+  const claimToken = generateClaimToken();
+  const claimTokenHash = await hashSecretToken(claimToken);
   const now = Date.now();
 
   await env.DB.prepare(
-    `INSERT INTO orders (id, device_id, tier, amount_cents, currency, payonify_ref, status, created_at, paid_at)
-     VALUES (?, ?, ?, ?, ?, NULL, 'pending', ?, NULL)`,
+    `INSERT INTO orders (id, device_id, tier, amount_cents, currency, payonify_ref, status, claim_token_hash, created_at, paid_at)
+     VALUES (?, ?, ?, ?, ?, NULL, 'pending', ?, ?, NULL)`,
   )
-    .bind(orderId, deviceId, tier, catalogItem.unitAmountCents, currency.toUpperCase(), now)
+    .bind(
+      orderId,
+      deviceId,
+      tier,
+      catalogItem.unitAmountCents,
+      currency.toUpperCase(),
+      claimTokenHash,
+      now,
+    )
     .run();
 
   const successUrl = `https://captionary.co.zw/payment-confirmation?ref=${encodeURIComponent(orderId)}&session_id={CHECKOUT_SESSION_ID}`;
@@ -289,6 +335,7 @@ export async function handleCreateCheckout(
     orderRef: orderId,
     sessionId: session.id,
     checkoutUrl: session.url,
+    claimToken,
   });
 }
 
@@ -369,7 +416,7 @@ export async function handlePayonifyWebhook(
 
   if (event.type === 'checkout.succeeded' || event.type === 'checkout.failed') {
     const order = await env.DB.prepare(
-      `SELECT id, device_id, tier, amount_cents, currency, payonify_ref, status, issued_sync_code, created_at, paid_at
+      `SELECT id, device_id, tier, amount_cents, currency, payonify_ref, status, issued_sync_code, issued_recovery_key, claim_token_hash, created_at, paid_at
        FROM orders
        WHERE id = ? OR payonify_ref = ?
        LIMIT 1`,
@@ -397,12 +444,13 @@ export async function handleCheckoutStatus(
 ): Promise<Response> {
   const url = new URL(request.url);
   const orderRef = url.searchParams.get('ref')?.trim();
+  const claimToken = url.searchParams.get('claim')?.trim() ?? '';
   if (!orderRef) {
     return errorResponse(request, 'Missing ref query parameter.', 400, 'MISSING_REF');
   }
 
   let order = await env.DB.prepare(
-    `SELECT id, device_id, tier, amount_cents, currency, payonify_ref, status, issued_sync_code, created_at, paid_at
+    `SELECT id, device_id, tier, amount_cents, currency, payonify_ref, status, issued_sync_code, issued_recovery_key, claim_token_hash, created_at, paid_at
      FROM orders
      WHERE id = ?
      LIMIT 1`,
@@ -448,11 +496,12 @@ export async function handleCheckoutStatus(
           session.payment_status === 'failed' || session.status === 'failed';
 
         if (isPaid) {
-          const syncCode = await fulfillPaidOrder(env.DB, order, Date.now());
+          const fulfilled = await fulfillPaidOrder(env.DB, order, Date.now());
           order = {
             ...order,
             status: 'paid',
-            issued_sync_code: syncCode,
+            issued_sync_code: fulfilled.syncCode,
+            issued_recovery_key: fulfilled.recoveryKey,
           };
         } else if (isFailed) {
           await env.DB.prepare(`UPDATE orders SET status = 'failed' WHERE id = ?`)
@@ -466,14 +515,35 @@ export async function handleCheckoutStatus(
     }
   }
 
+  let canRevealCodes = false;
+  if (order.status === 'paid') {
+    if (!order.claim_token_hash) {
+      canRevealCodes = true;
+    } else if (claimToken.length > 0) {
+      const providedHash = await hashSecretToken(claimToken);
+      canRevealCodes = constantTimeEqualHex(providedHash, order.claim_token_hash);
+    }
+  }
+
+  const recoveryKeyToReturn =
+    canRevealCodes && order.issued_recovery_key ? order.issued_recovery_key : null;
+
+  if (recoveryKeyToReturn) {
+    // Clear plaintext recovery key after one-time reveal.
+    await env.DB.prepare(`UPDATE orders SET issued_recovery_key = NULL WHERE id = ?`)
+      .bind(order.id)
+      .run();
+  }
+
   return jsonResponse(request, {
     ok: true,
     orderRef: order.id,
     status: order.status,
     tier: order.tier,
-    ...(order.status === 'paid' && order.issued_sync_code
+    ...(canRevealCodes && order.issued_sync_code
       ? { syncCode: order.issued_sync_code }
       : {}),
+    ...(recoveryKeyToReturn ? { recoveryKey: recoveryKeyToReturn } : {}),
   });
 }
 

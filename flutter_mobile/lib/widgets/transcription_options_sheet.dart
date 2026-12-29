@@ -765,7 +765,7 @@ class _TranscriptionOptionsSheetState
                                 _modelQuality ==
                                         CloudWhisperTranscriptionService
                                             .cloudModelQuality
-                                    ? 'Fast cloud transcription with compressed audio. Zero cloud video storage.'
+                                    ? 'Audio is sent only to Cloudflare Workers AI for transcription and never stored.'
                                     : (_isModelInstalled
                                           ? 'Saved in persistent storage. Will not be deleted on app uninstall.'
                                           : 'Download once. Preserved across app updates and uninstalls.'),

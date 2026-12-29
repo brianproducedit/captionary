@@ -108,5 +108,80 @@ void main() {
       final result = await service.checkStatus(deviceId: 'dev-1');
       expect(result, isNull);
     });
+
+    test(
+      'recoverLicense transfers license and returns newRecoveryKey',
+      () async {
+        final dio = Dio(BaseOptions(validateStatus: (_) => true));
+        dio.httpClientAdapter = _StubAdapter((options) async {
+          expect(options.path, endsWith('/api/entitlements/recover'));
+          final body = options.data as Map<String, dynamic>;
+          expect(body['recoveryKey'], 'CAP-REC-1111-2222-3333-4444');
+          expect(body['deviceId'], 'dev-new-2');
+          return _jsonResponse({
+            'ok': true,
+            'entitlement': {
+              'v': 1,
+              'entitlementId': 'ent_rec_1',
+              'deviceId': 'dev-new-2',
+              'tier': 'pass30d',
+              'issuedAt': 1700000000000,
+              'expiresAt': 1702592000000,
+            },
+            'token': 'new.signed.token',
+            'newRecoveryKey': 'CAP-REC-9999-8888-7777-6666',
+          }, 200);
+        });
+
+        final service = EntitlementService(
+          dio: dio,
+          apiBaseUrl: 'https://api.captionary.co.zw',
+        );
+        final result = await service.recoverLicense(
+          recoveryKey: 'cap-rec-1111-2222-3333-4444',
+          deviceId: 'dev-new-2',
+        );
+
+        expect(result.tier, SubscriptionTier.pass30d);
+        expect(result.token, 'new.signed.token');
+        expect(result.newRecoveryKey, 'CAP-REC-9999-8888-7777-6666');
+      },
+    );
+
+    test('recoverLicense transfers license and returns newRecoveryKey', () async {
+      final dio = Dio(BaseOptions(validateStatus: (_) => true));
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        expect(options.path, endsWith('/api/entitlements/recover'));
+        final body = options.data as Map<String, dynamic>;
+        expect(body['recoveryKey'], 'CAP-REC-1111-2222-3333-4444');
+        expect(body['deviceId'], 'dev-new-2');
+        return _jsonResponse({
+          'ok': true,
+          'entitlement': {
+            'v': 1,
+            'entitlementId': 'ent_rec_1',
+            'deviceId': 'dev-new-2',
+            'tier': 'pass30d',
+            'issuedAt': 1700000000000,
+            'expiresAt': 1702592000000,
+          },
+          'token': 'new.signed.token',
+          'newRecoveryKey': 'CAP-REC-9999-8888-7777-6666',
+        }, 200);
+      });
+
+      final service = EntitlementService(
+        dio: dio,
+        apiBaseUrl: 'https://api.captionary.co.zw',
+      );
+      final result = await service.recoverLicense(
+        recoveryKey: 'cap-rec-1111-2222-3333-4444',
+        deviceId: 'dev-new-2',
+      );
+
+      expect(result.tier, SubscriptionTier.pass30d);
+      expect(result.token, 'new.signed.token');
+      expect(result.newRecoveryKey, 'CAP-REC-9999-8888-7777-6666');
+    });
   });
 }

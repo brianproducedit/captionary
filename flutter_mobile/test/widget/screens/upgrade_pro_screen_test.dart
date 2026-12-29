@@ -64,7 +64,7 @@ void main() {
     );
   }
 
-  testWidgets('UpgradeProScreen displays all three tiers and device id', (
+  testWidgets('UpgradeProScreen displays all tiers and device id', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -79,12 +79,18 @@ void main() {
 
     expect(find.text('Supercharge Your Videos'), findsOneWidget);
     expect(find.text('Choose Your Plan'), findsOneWidget);
-    expect(find.text('Creator Pro'), findsOneWidget);
-    expect(find.text('\$7.99'), findsOneWidget);
+    expect(find.text('365-Day Cloud Pro'), findsOneWidget);
+    expect(find.text('\$19.99'), findsOneWidget);
+    expect(find.text('30-Day Creator Pass'), findsOneWidget);
+    expect(find.text('\$3.99'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('24-Hour Pass'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('24-Hour Pass'), findsOneWidget);
     expect(find.text('\$0.99'), findsOneWidget);
-    expect(find.text('Free Beta'), findsOneWidget);
-    expect(find.text('\$0'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('test-uuid-1234-5678-90ab'),
@@ -97,7 +103,7 @@ void main() {
   });
 
   testWidgets(
-    'Direct channel Unlock Creator Pro opens external upgrade portal with deviceId',
+    'Direct channel Unlock 365-Day Cloud Pro opens external upgrade portal with deviceId',
     (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
@@ -115,11 +121,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Unlock Creator Pro'));
+      await tester.tap(find.text('Unlock 365-Day Cloud Pro'));
       await tester.pumpAndSettle();
 
       expect(openedUri?.toString(), contains('/upgrade'));
-      expect(openedUri?.queryParameters['tier'], 'creatorPro');
+      expect(openedUri?.queryParameters['tier'], 'pass365d');
       expect(
         openedUri?.queryParameters['deviceId'],
         'test-uuid-1234-5678-90ab',
@@ -147,8 +153,11 @@ void main() {
               'v': 1,
               'entitlementId': 'ent_play_1',
               'deviceId': 'test-uuid-1234-5678-90ab',
-              'tier': 'creatorPro',
+              'tier': 'pass365d',
               'issuedAt': 1700000000000,
+              'expiresAt': DateTime.now()
+                  .add(const Duration(days: 365))
+                  .millisecondsSinceEpoch,
             },
             'token': 'signed.token',
           }),
@@ -172,7 +181,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Unlock Creator Pro'), findsNothing);
+      expect(find.text('Unlock 365-Day Cloud Pro'), findsNothing);
       await tester.tap(find.text('Activate with Sync Code'));
       await tester.pumpAndSettle();
 

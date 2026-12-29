@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -5,19 +6,58 @@ import App from '../App';
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
-describe('upgrade portal', () => {
-  it('pre-fills deviceId and tier from query params and validates missing deviceId', async () => {
+describe('react portal & upgrade flow', () => {
+  it('renders clean product landing page at / with navigation links', () => {
     render(
-      <MemoryRouter initialEntries={['/upgrade?tier=pass24h&deviceId=dev_abc123']}>
+      <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>,
     );
 
-    expect(screen.getByDisplayValue('dev_abc123')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /24-Hour Pass/i })).toHaveAttribute(
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /Make every word impossible to miss/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Get Captionary/i })).toHaveAttribute(
+      'href',
+      '/download',
+    );
+    expect(screen.getByRole('link', { name: /Explore Cloud Pro/i })).toHaveAttribute(
+      'href',
+      '/upgrade',
+    );
+    expect(screen.getByText('Pro prices in USD')).toBeInTheDocument();
+    expect(screen.getByText('$19.99 USD')).toBeInTheDocument();
+  });
+
+  it('renders Privacy & Terms page at /terms', () => {
+    render(
+      <MemoryRouter initialEntries={['/terms']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText(/How Captionary Handles Your Audio & Passes/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Cloud AI Pro Transcription/i)).toBeInTheDocument();
+  });
+
+  it('pre-fills deviceId and tier from query params and validates missing deviceId', async () => {
+    render(
+      <MemoryRouter initialEntries={['/upgrade?tier=pass365d&deviceId=dev_abc12345']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByDisplayValue('dev_abc12345')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /365-Day Cloud Pro/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -36,13 +76,14 @@ describe('upgrade portal', () => {
     ).toBeInTheDocument();
   });
 
-  it('posts checkout creation to api.captionary.co.zw and redirects to checkoutUrl', async () => {
+  it('posts checkout creation, stores claimToken, and redirects to checkoutUrl', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
         ok: true,
         orderRef: 'ord_123',
         sessionId: 'cs_123',
+        claimToken: 'claim_secret_abc',
         checkoutUrl: 'https://checkout.payonify.com/cs_123',
       }),
     });
@@ -52,7 +93,7 @@ describe('upgrade portal', () => {
     vi.stubGlobal('location', { ...window.location, assign: assignMock });
 
     render(
-      <MemoryRouter initialEntries={['/upgrade?deviceId=dev_xyz999']}>
+      <MemoryRouter initialEntries={['/upgrade?deviceId=dev_xyz99999']}>
         <App />
       </MemoryRouter>,
     );
@@ -63,18 +104,24 @@ describe('upgrade portal', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     expect(fetchMock.mock.calls[0][0]).toContain('/api/checkout/create');
+    expect(window.sessionStorage.getItem('captionary_claim_ord_123')).toBe(
+      'claim_secret_abc',
+    );
     expect(assignMock).toHaveBeenCalledWith('https://checkout.payonify.com/cs_123');
   });
 
-  it('polls checkout status on ?ref= and renders Sync Code + deep link when paid', async () => {
+  it('polls checkout status with claimToken and renders Sync Code + Recovery Key when paid', async () => {
+    window.sessionStorage.setItem('captionary_claim_ord_paid_1', 'claim_secret_xyz');
+
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
         ok: true,
         orderRef: 'ord_paid_1',
         status: 'paid',
-        tier: 'creatorPro',
+        tier: 'pass30d',
         syncCode: 'CAP-BU9R-A33G',
+        recoveryKey: 'CAP-REC-1111-2222-3333-4444',
       }),
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -85,12 +132,15 @@ describe('upgrade portal', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Creator Pro Unlocked')).toBeInTheDocument();
+    expect(await screen.findByText('30-Day Creator Pass Unlocked')).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0][0]).toContain('claim=claim_secret_xyz');
     expect(screen.getByTestId('sync-code-value')).toHaveTextContent('CAP-BU9R-A33G');
+    expect(screen.getByTestId('recovery-key-value')).toHaveTextContent(
+      'CAP-REC-1111-2222-3333-4444',
+    );
     expect(screen.getByRole('link', { name: /Open in Captionary App/i })).toHaveAttribute(
       'href',
       'captionary://activate?code=CAP-BU9R-A33G',
     );
   });
 });
-

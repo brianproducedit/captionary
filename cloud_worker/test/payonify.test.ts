@@ -26,10 +26,16 @@ class PayonifyInMemoryD1 {
           const [id, ref] = bound as [string, string];
           return (db.orders.find((o) => o.id === id || o.payonify_ref === ref) ?? null) as T | null;
         }
-        if (query.includes('SELECT status, issued_sync_code FROM orders WHERE id = ?')) {
+        if (query.includes('SELECT status, issued_sync_code, issued_recovery_key FROM orders WHERE id = ?')) {
           const id = bound[0] as string;
           const o = db.orders.find((x) => x.id === id);
-          return (o ? { status: o.status, issued_sync_code: o.issued_sync_code } : null) as T | null;
+          return (o
+            ? {
+                status: o.status,
+                issued_sync_code: o.issued_sync_code,
+                issued_recovery_key: o.issued_recovery_key ?? null,
+              }
+            : null) as T | null;
         }
         if (query.includes('FROM orders') && query.includes('WHERE id = ?')) {
           const id = bound[0] as string;
@@ -43,14 +49,16 @@ class PayonifyInMemoryD1 {
       },
       async run() {
         if (query.includes('INSERT INTO orders')) {
-          const [id, deviceId, tier, amountCents, currency, createdAt] = bound as [
-            string,
-            string,
-            'pass24h' | 'creatorPro',
-            number,
-            string,
-            number,
-          ];
+          const [id, deviceId, tier, amountCents, currency, claimTokenHash, createdAt] =
+            bound as [
+              string,
+              string,
+              'pass24h' | 'pass30d' | 'pass365d' | 'creatorPro',
+              number,
+              string,
+              string,
+              number,
+            ];
           db.orders.push({
             id,
             device_id: deviceId,
@@ -60,6 +68,8 @@ class PayonifyInMemoryD1 {
             payonify_ref: null,
             status: 'pending',
             issued_sync_code: null,
+            issued_recovery_key: null,
+            claim_token_hash: claimTokenHash,
             created_at: createdAt,
             paid_at: null,
           });
@@ -71,13 +81,25 @@ class PayonifyInMemoryD1 {
           if (order) order.payonify_ref = ref;
           return { meta: { changes: order ? 1 : 0 } };
         }
+        if (query.includes('UPDATE orders SET issued_recovery_key = NULL')) {
+          const [id] = bound as [string];
+          const order = db.orders.find((o) => o.id === id);
+          if (order) order.issued_recovery_key = null;
+          return { meta: { changes: order ? 1 : 0 } };
+        }
         if (query.includes("SET status = 'paid'")) {
-          const [paidAt, syncCode, id] = bound as [number, string, string];
+          const [paidAt, syncCode, recoveryKey, id] = bound as [
+            number,
+            string,
+            string,
+            string,
+          ];
           const order = db.orders.find((o) => o.id === id && o.status !== 'paid');
           if (order) {
             order.status = 'paid';
             order.paid_at = paidAt;
             order.issued_sync_code = syncCode;
+            order.issued_recovery_key = recoveryKey;
             return { meta: { changes: 1 } };
           }
           return { meta: { changes: 0 } };
@@ -94,14 +116,15 @@ class PayonifyInMemoryD1 {
           return { meta: { changes: 1 } };
         }
         if (query.includes('INSERT OR IGNORE INTO entitlements')) {
-          const [id, orderId, tier, syncCodeHash, expiresAt, createdAt] = bound as [
-            string,
-            string,
-            'pass24h' | 'creatorPro',
-            string,
-            number | null,
-            number,
-          ];
+          const [id, orderId, tier, syncCodeHash, recoveryKeyHash, createdAt] =
+            bound as [
+              string,
+              string,
+              'pass24h' | 'pass30d' | 'pass365d' | 'creatorPro',
+              string,
+              string,
+              number,
+            ];
           if (!db.entitlements.some((e) => e.sync_code_hash === syncCodeHash)) {
             db.entitlements.push({
               id,
@@ -109,7 +132,8 @@ class PayonifyInMemoryD1 {
               device_id: null,
               tier,
               sync_code_hash: syncCodeHash,
-              expires_at: expiresAt,
+              recovery_key_hash: recoveryKeyHash,
+              expires_at: null,
               created_at: createdAt,
               activated_at: null,
               revoked: 0,
@@ -117,12 +141,18 @@ class PayonifyInMemoryD1 {
           }
           return { meta: { changes: 1 } };
         }
-        if (query.includes('UPDATE entitlements')) {
-          const [deviceId, activatedAt, id] = bound as [string, number, string];
+        if (query.includes('SET device_id = ?, activated_at = ?, expires_at = ?')) {
+          const [deviceId, activatedAt, expiresAt, id] = bound as [
+            string,
+            number,
+            number | null,
+            string,
+          ];
           const row = db.entitlements.find((e) => e.id === id && e.device_id === null);
           if (row) {
             row.device_id = deviceId;
             row.activated_at = activatedAt;
+            row.expires_at = expiresAt;
             return { meta: { changes: 1 } };
           }
           return { meta: { changes: 0 } };
@@ -221,8 +251,9 @@ describe('Payonify sandbox integration', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          tier: 'creatorPro',
+          tier: 'pass365d',
           deviceId: 'device-uuid-9876',
+          currency: 'USD',
         }),
       }),
       env,
@@ -234,6 +265,7 @@ describe('Payonify sandbox integration', () => {
       orderRef: string;
       sessionId: string;
       checkoutUrl: string;
+      claimToken: string;
     };
     expect(created.sessionId).toBe('cs_test_abc');
     expect(created.checkoutUrl).toBe('https://checkout.payonify.com/c/cs_test_abc');
@@ -242,6 +274,10 @@ describe('Payonify sandbox integration', () => {
     const [, fetchInit] = fetchMock.mock.calls[0];
     const authHeader = (fetchInit?.headers as Record<string, string>).Authorization;
     expect(authHeader).toBe(`Basic ${btoa('pk_test_123:sk_test_456')}`);
+    expect(db.orders[0]?.currency).toBe('USD');
+    expect(JSON.parse(String(fetchInit?.body))).toMatchObject({
+      currency: 'usd',
+    });
 
     // Simulate Payonify webhook
     const webhookPayload = JSON.stringify({
@@ -288,10 +324,10 @@ describe('Payonify sandbox integration', () => {
     expect(dupRes.status).toBe(200);
     expect(db.entitlements.length).toBe(1);
 
-    // Status endpoint returns the issued Sync Code
+    // Status endpoint returns the issued Sync Code + Recovery Key with claimToken
     const statusRes = await worker.fetch(
       new Request(
-        `https://api.captionary.co.zw/api/checkout/status?ref=${encodeURIComponent(created.orderRef)}`,
+        `https://api.captionary.co.zw/api/checkout/status?ref=${encodeURIComponent(created.orderRef)}&claim=${encodeURIComponent(created.claimToken)}`,
       ),
       env,
     );
@@ -299,9 +335,11 @@ describe('Payonify sandbox integration', () => {
     const statusData = (await statusRes.json()) as {
       status: string;
       syncCode: string;
+      recoveryKey: string;
     };
     expect(statusData.status).toBe('paid');
     expect(statusData.syncCode).toMatch(/^CAP-/);
+    expect(statusData.recoveryKey).toMatch(/^CAP-REC-/);
 
     // Activate Sync Code on Flutter device
     const actRes = await worker.fetch(
@@ -321,8 +359,35 @@ describe('Payonify sandbox integration', () => {
       entitlement: { tier: string };
       token: string;
     };
-    expect(actData.entitlement.tier).toBe('creatorPro');
+    expect(actData.entitlement.tier).toBe('pass365d');
     expect(actData.token.split('.').length).toBe(2);
+  });
+
+  it('rejects non-USD checkout requests without creating an order', async () => {
+    const db = new PayonifyInMemoryD1();
+    const env = makeEnv(db);
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+
+    const response = await worker.fetch(
+      new Request('https://api.captionary.co.zw/api/checkout/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tier: 'pass30d',
+          deviceId: 'device-uuid-9876',
+          currency: 'ZWG',
+        }),
+      }),
+      env,
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      code: 'UNSUPPORTED_CURRENCY',
+    });
+    expect(db.orders).toHaveLength(0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

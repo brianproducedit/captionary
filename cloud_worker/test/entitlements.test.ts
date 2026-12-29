@@ -24,45 +24,92 @@ class InMemoryD1 {
         bound = args;
         return this;
       },
+      async all<T>() {
+        if (query.includes('FROM entitlements') && query.includes('WHERE device_id = ?')) {
+          const [deviceId, now] = bound as [string, number];
+          const matches = db.entitlements.filter(
+            (e) =>
+              e.device_id === deviceId &&
+              e.revoked === 0 &&
+              (e.expires_at === null || e.expires_at > now),
+          );
+          return { results: matches as T[] };
+        }
+        return { results: [] as T[] };
+      },
       async first<T>() {
         if (query.includes('WHERE sync_code_hash = ?')) {
           const hash = bound[0] as string;
           return (db.entitlements.find((e) => e.sync_code_hash === hash) ??
             null) as T | null;
         }
-        if (query.includes('SELECT device_id FROM entitlements WHERE id = ?')) {
-          const id = bound[0] as string;
-          const row = db.entitlements.find((e) => e.id === id);
-          return (row ? { device_id: row.device_id } : null) as T | null;
+        if (query.includes('WHERE recovery_key_hash = ?')) {
+          const hash = bound[0] as string;
+          return (db.entitlements.find((e) => e.recovery_key_hash === hash) ??
+            null) as T | null;
         }
-        if (query.includes('WHERE device_id = ?')) {
-          const [deviceId, now] = bound as [string, number];
-          const matches = db.entitlements
+        if (query.includes('SELECT expires_at FROM entitlements')) {
+          const [deviceId, tier, now] = bound as [string, string, number];
+          const match = db.entitlements
             .filter(
               (e) =>
                 e.device_id === deviceId &&
+                e.tier === tier &&
                 e.revoked === 0 &&
-                (e.expires_at === null || e.expires_at > now),
+                e.expires_at !== null &&
+                e.expires_at > now,
             )
-            .sort((a, b) => {
-              if (a.tier !== b.tier) {
-                return a.tier === 'creatorPro' ? -1 : 1;
-              }
-              return b.created_at - a.created_at;
-            });
-          return (matches[0] ?? null) as T | null;
+            .sort((a, b) => (b.expires_at ?? 0) - (a.expires_at ?? 0))[0];
+          return (match ? { expires_at: match.expires_at } : null) as T | null;
+        }
+        if (query.includes('SELECT device_id, expires_at FROM entitlements WHERE id = ?')) {
+          const id = bound[0] as string;
+          const row = db.entitlements.find((e) => e.id === id);
+          return (row
+            ? { device_id: row.device_id, expires_at: row.expires_at }
+            : null) as T | null;
         }
         return null;
       },
       async run() {
-        if (query.includes('UPDATE entitlements')) {
-          const [deviceId, activatedAt, id] = bound as [string, number, string];
+        if (query.includes('SET device_id = ?, activated_at = ?, expires_at = ?')) {
+          const [deviceId, activatedAt, expiresAt, id] = bound as [
+            string,
+            number,
+            number | null,
+            string,
+          ];
           const row = db.entitlements.find(
             (e) => e.id === id && e.device_id === null,
           );
           if (row) {
             row.device_id = deviceId;
             row.activated_at = activatedAt;
+            row.expires_at = expiresAt;
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 0 } };
+        }
+        if (query.includes('recovery_key_hash = ?') && query.includes('WHERE id = ? AND recovery_key_hash = ?')) {
+          const [newDeviceId, now, expiresAt, newRecoveryHash, id, oldRecoveryHash] = bound as [
+            string,
+            number,
+            number | null,
+            string,
+            string,
+            string,
+          ];
+          const row = db.entitlements.find(
+            (e) =>
+              e.id === id &&
+              e.recovery_key_hash === oldRecoveryHash &&
+              e.revoked === 0,
+          );
+          if (row) {
+            row.device_id = newDeviceId;
+            row.activated_at = row.activated_at ?? now;
+            row.expires_at = expiresAt;
+            row.recovery_key_hash = newRecoveryHash;
             return { meta: { changes: 1 } };
           }
           return { meta: { changes: 0 } };

@@ -35,6 +35,7 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
   late final TextEditingController _syncCodeController;
   bool _isActivating = false;
   bool _isRestoring = false;
+  bool _isRecovering = false;
 
   bool get _isPlayChannel =>
       widget.isPlayDistributionOverride ?? AppConstants.isPlayDistribution;
@@ -121,6 +122,103 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
     }
   }
 
+  Future<void> _showRecoveryDialog() async {
+    var draft = '';
+    final submitted = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceContainerLow,
+        title: const Text(
+          'Recover Lost Device License',
+          style: TextStyle(color: AppColors.allWhite),
+        ),
+        content: TextFormField(
+          onChanged: (value) => draft = value,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(color: AppColors.allWhite),
+          decoration: const InputDecoration(
+            hintText: 'CAP-REC-XXXX-XXXX-XXXX-XXXX',
+            hintStyle: TextStyle(color: AppColors.onSurfaceVariant),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.onSurfaceVariant),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(draft),
+            child: const Text(
+              'Recover',
+              style: TextStyle(color: AppColors.primary),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (submitted == null || submitted.trim().isEmpty || _isRecovering) return;
+
+    setState(() => _isRecovering = true);
+    try {
+      final result = await ref
+          .read(subscriptionProvider.notifier)
+          .recoverLicense(submitted.trim());
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.surfaceContainerLow,
+          title: Text(
+            '${result.tier.displayName} Transferred',
+            style: const TextStyle(color: AppColors.allWhite),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Save your new replacement Recovery Key. The previous key is now invalid:',
+                style: TextStyle(
+                  color: AppColors.onSurfaceVariant,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SelectableText(
+                result.newRecoveryKey,
+                style: AppTypography.captionCode.copyWith(
+                  color: AppColors.tertiary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: result.newRecoveryKey));
+                Navigator.of(ctx).pop();
+              },
+              child: const Text(
+                'Copy & Close',
+                style: TextStyle(color: AppColors.primary),
+              ),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _isRecovering = false);
+    }
+  }
+
   Future<void> _showSyncCodeDialog() async {
     var draft = _syncCodeController.text;
     final submitted = await showDialog<String>(
@@ -193,15 +291,19 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
           ),
           const SizedBox(height: 14),
 
-          // 1. Creator Pro (Featured First for high conversion)
-          _buildCreatorProCard(context, sub),
+          // 1. 365-Day Cloud Pro (Best Value)
+          _buildPass365dCard(context, sub),
           const SizedBox(height: 16),
 
-          // 2. 24-Hour Pass (Impulse Buy)
+          // 2. 30-Day Creator Pass (Most Popular)
+          _buildPass30dCard(context, sub),
+          const SizedBox(height: 16),
+
+          // 3. 24-Hour Pass (Quick Project)
           _buildPass24hCard(context, sub),
           const SizedBox(height: 16),
 
-          // 3. Free Beta (Active Baseline)
+          // 4. Free Beta (Active Baseline)
           _buildFreeCard(context, sub),
           const SizedBox(height: 32),
 
@@ -290,8 +392,11 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
     );
   }
 
-  Widget _buildCreatorProCard(BuildContext context, SubscriptionState sub) {
-    final isCurrent = sub.tier == SubscriptionTier.creatorPro;
+  Widget _buildPass365dCard(BuildContext context, SubscriptionState sub) {
+    final isCurrent =
+        (sub.tier == SubscriptionTier.pass365d ||
+            sub.tier == SubscriptionTier.creatorPro) &&
+        sub.isPro;
 
     return Container(
       decoration: BoxDecoration(
@@ -322,7 +427,7 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
                   borderRadius: BorderRadius.circular(9999),
                 ),
                 child: Text(
-                  'LIFETIME',
+                  '365 DAYS • BEST VALUE',
                   style: AppTypography.labelMd.copyWith(
                     color: Colors.black,
                     fontSize: 10,
@@ -332,7 +437,7 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
                 ),
               ),
               Text(
-                '\$7.99',
+                '\$19.99',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                   color: const Color(0xFFFFD54F),
@@ -342,38 +447,119 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Creator Pro',
+            '365-Day Cloud Pro',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
               color: AppColors.allWhite,
             ),
           ),
           Text(
-            'One-time payment • Lifetime access',
+            'Manual renewal • 10 hrs/mo Cloud AI (60 min/day burst)',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           const Divider(color: AppColors.surfaceContainerHigh),
           const SizedBox(height: 12),
-          _buildCheckFeature('Permanent watermark removal'),
-          _buildCheckFeature('1080p Full HD & 4K Ultra HD video exports'),
-          _buildCheckFeature('Batch timeline processing'),
+          _buildCheckFeature('600 min/month Cloud AI Whisper Large v3 Turbo'),
+          _buildCheckFeature('1080p Full HD & 4K clean video exports'),
           _buildCheckFeature('Custom font imports (.ttf / .otf)'),
-          _buildCheckFeature('EcoCash, Innbucks, OneMoney & card support'),
+          _buildCheckFeature('EcoCash, InnBucks & card support'),
           const SizedBox(height: 20),
           GradientPillButton(
             label: isCurrent
                 ? 'Active Plan'
                 : _isPlayChannel
                 ? 'Activate with Sync Code'
-                : 'Unlock Creator Pro',
+                : 'Unlock 365-Day Cloud Pro',
             icon: Symbols.diamond,
             onTap: isCurrent
                 ? () {}
                 : _isPlayChannel
                 ? _showSyncCodeDialog
-                : () => _openWebCheckout('creatorPro', sub.deviceId),
+                : () => _openWebCheckout('pass365d', sub.deviceId),
+            isFullWidth: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPass30dCard(BuildContext context, SubscriptionState sub) {
+    final isCurrent = sub.tier == SubscriptionTier.pass30d && sub.isPro;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20.0),
+        border: Border.all(color: AppColors.tertiary, width: 1.4),
+      ),
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10.0,
+                  vertical: 4.0,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.tertiary.withAlpha(45),
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  '30-DAY PASS • POPULAR',
+                  style: AppTypography.labelMd.copyWith(
+                    color: AppColors.tertiary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                '\$3.99',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.tertiary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '30-Day Creator Pass',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: AppColors.allWhite,
+            ),
+          ),
+          Text(
+            '30 days • 300 min (5 hrs) Cloud AI · 45 min/day burst',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          const Divider(color: AppColors.surfaceContainerHigh),
+          const SizedBox(height: 12),
+          _buildCheckFeature('300 min Cloud AI Whisper Large v3 Turbo'),
+          _buildCheckFeature('1080p / 4K clean exports'),
+          _buildCheckFeature('Recovery Key for phone swaps'),
+          const SizedBox(height: 20),
+          GhostPillButton(
+            label: isCurrent
+                ? '30-Day Pass Active'
+                : _isPlayChannel
+                ? 'Activate 30-Day Pass'
+                : 'Get 30-Day Pass',
+            icon: Symbols.calendar_month,
+            onTap: isCurrent
+                ? () {}
+                : _isPlayChannel
+                ? _showSyncCodeDialog
+                : () => _openWebCheckout('pass30d', sub.deviceId),
             isFullWidth: true,
           ),
         ],
@@ -686,22 +872,41 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
   }
 
   Widget _buildRestorePurchasesButton(BuildContext context) {
-    return Center(
-      child: TextButton.icon(
-        icon: const Icon(
-          Symbols.restore,
-          size: 16,
-          color: AppColors.onSurfaceVariant,
-        ),
-        label: Text(
-          _isRestoring ? 'Checking server...' : 'Restore Purchase',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 12,
+      children: [
+        TextButton.icon(
+          icon: const Icon(
+            Symbols.restore,
+            size: 16,
             color: AppColors.onSurfaceVariant,
-            decoration: TextDecoration.underline,
           ),
+          label: Text(
+            _isRestoring ? 'Checking server...' : 'Restore Purchase',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.onSurfaceVariant,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+          onPressed: _isRestoring ? null : _restorePurchase,
         ),
-        onPressed: _isRestoring ? null : _restorePurchase,
-      ),
+        TextButton.icon(
+          icon: const Icon(
+            Symbols.key,
+            size: 16,
+            color: AppColors.onSurfaceVariant,
+          ),
+          label: Text(
+            _isRecovering ? 'Recovering...' : 'Recover Lost Device License',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.onSurfaceVariant,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+          onPressed: _isRecovering ? null : _showRecoveryDialog,
+        ),
+      ],
     );
   }
 

@@ -1,11 +1,36 @@
 import { errorResponse, jsonResponse } from './cors';
 import { toBase64Url, verifyEntitlementToken } from './crypto';
-import type { EntitlementRow, Env } from './types';
+import type { EntitlementRow, Env, ProTier } from './types';
 
 const WHISPER_CLOUD_MODEL = '@cf/openai/whisper-large-v3-turbo' as const;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024; // 20 MB (safely under 25 MB Workers AI limit)
-const DAILY_MAX_AUDIO_SECONDS = 7200; // 120 minutes/day fair-use cap per device
-const DAILY_MAX_REQUESTS = 100;
+const DEFAULT_GLOBAL_DAILY_MAX_AUDIO_SECONDS = 12000; // 200 min/day account-wide circuit breaker
+
+const TIER_QUOTAS: Record<
+  ProTier,
+  { dailySeconds: number; monthlySeconds: number; dailyRequests: number }
+> = {
+  pass24h: {
+    dailySeconds: 90 * 60,
+    monthlySeconds: 90 * 60,
+    dailyRequests: 60,
+  },
+  pass30d: {
+    dailySeconds: 45 * 60,
+    monthlySeconds: 300 * 60,
+    dailyRequests: 90,
+  },
+  pass365d: {
+    dailySeconds: 60 * 60,
+    monthlySeconds: 600 * 60,
+    dailyRequests: 120,
+  },
+  creatorPro: {
+    dailySeconds: 60 * 60,
+    monthlySeconds: 600 * 60,
+    dailyRequests: 120,
+  },
+};
 
 export interface TranscribedSegment {
   startMs: number;
@@ -13,8 +38,9 @@ export interface TranscribedSegment {
   text: string;
 }
 
-interface AiUsageRow {
+interface UsageRow {
   audio_seconds: number;
+  reserved_seconds: number;
   requests_count: number;
 }
 
@@ -160,6 +186,15 @@ export async function handleCloudTranscribe(
   }
 
   const now = Date.now();
+  if (env.CLOUD_AI_ENABLED === 'false') {
+    return errorResponse(
+      request,
+      'Cloud AI is temporarily paused. Please use on-device Whisper.',
+      503,
+      'CLOUD_AI_DISABLED',
+    );
+  }
+
   if (payload.expiresAt !== null && payload.expiresAt <= now) {
     return errorResponse(
       request,
@@ -169,12 +204,12 @@ export async function handleCloudTranscribe(
     );
   }
 
-  // Verify against D1 that entitlement was not revoked
+  // Verify against D1 that entitlement is active, unrevoked, and still bound to this deviceId.
   const entRow = await env.DB.prepare(
-    `SELECT id, revoked, expires_at FROM entitlements WHERE id = ? LIMIT 1`,
+    `SELECT id, device_id, tier, revoked, expires_at FROM entitlements WHERE id = ? LIMIT 1`,
   )
     .bind(payload.entitlementId)
-    .first<Pick<EntitlementRow, 'id' | 'revoked' | 'expires_at'>>();
+    .first<Pick<EntitlementRow, 'id' | 'device_id' | 'tier' | 'revoked' | 'expires_at'>>();
 
   if (!entRow || entRow.revoked === 1) {
     return errorResponse(
@@ -182,6 +217,14 @@ export async function handleCloudTranscribe(
       'This Pro entitlement is no longer active.',
       403,
       'ENTITLEMENT_REVOKED',
+    );
+  }
+  if (entRow.device_id !== payload.deviceId) {
+    return errorResponse(
+      request,
+      'This license was transferred to another device.',
+      403,
+      'DEVICE_TRANSFERRED',
     );
   }
   if (entRow.expires_at !== null && entRow.expires_at <= now) {
@@ -193,26 +236,13 @@ export async function handleCloudTranscribe(
     );
   }
 
-  // Check daily fair-use quota
   const dayUtc = new Date(now).toISOString().slice(0, 10);
-  const usage = await env.DB.prepare(
-    `SELECT audio_seconds, requests_count FROM ai_usage WHERE device_id = ? AND day_utc = ? LIMIT 1`,
-  )
-    .bind(payload.deviceId, dayUtc)
-    .first<AiUsageRow>();
-
-  if (
-    usage &&
-    (usage.requests_count >= DAILY_MAX_REQUESTS ||
-      usage.audio_seconds >= DAILY_MAX_AUDIO_SECONDS)
-  ) {
-    return errorResponse(
-      request,
-      'Daily Cloud AI fair-use limit reached. Try again after 00:00 UTC or use on-device Whisper.',
-      429,
-      'DAILY_QUOTA_EXCEEDED',
-    );
-  }
+  const monthUtc = dayUtc.slice(0, 7);
+  const quota = TIER_QUOTAS[entRow.tier];
+  const globalDailyCap = Math.max(
+    60,
+    Number(env.GLOBAL_DAILY_MAX_AUDIO_SECONDS) || DEFAULT_GLOBAL_DAILY_MAX_AUDIO_SECONDS,
+  );
 
   // Parse audio payload (multipart/form-data or JSON)
   const contentType = (request.headers.get('Content-Type') ?? '').toLowerCase();
@@ -307,6 +337,102 @@ export async function handleCloudTranscribe(
     }
   }
 
+  // Conservative server-side reservation before inference (never trust client duration alone).
+  const conservativeMinSec = Math.ceil(audioBytes.byteLength / 8000);
+  const reservedSec = Math.max(reportedDurationSec, conservativeMinSec, 15);
+
+  // Ensure rows exist, then atomically reserve only if within daily, monthly, and global caps.
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO entitlement_usage_daily (entitlement_id, day_utc, audio_seconds, reserved_seconds, requests_count)
+       VALUES (?, ?, 0, 0, 0)`,
+    ).bind(entRow.id, dayUtc),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO entitlement_usage_monthly (entitlement_id, month_utc, audio_seconds, reserved_seconds, requests_count)
+       VALUES (?, ?, 0, 0, 0)`,
+    ).bind(entRow.id, monthUtc),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO global_ai_usage (day_utc, audio_seconds, reserved_seconds, requests_count)
+       VALUES (?, 0, 0, 0)`,
+    ).bind(dayUtc),
+  ]);
+
+  const [dailyRow, monthlyRow, globalRow] = await Promise.all([
+    env.DB.prepare(
+      `SELECT audio_seconds, reserved_seconds, requests_count FROM entitlement_usage_daily WHERE entitlement_id = ? AND day_utc = ?`,
+    )
+      .bind(entRow.id, dayUtc)
+      .first<UsageRow>(),
+    env.DB.prepare(
+      `SELECT audio_seconds, reserved_seconds, requests_count FROM entitlement_usage_monthly WHERE entitlement_id = ? AND month_utc = ?`,
+    )
+      .bind(entRow.id, monthUtc)
+      .first<UsageRow>(),
+    env.DB.prepare(
+      `SELECT audio_seconds, reserved_seconds, requests_count FROM global_ai_usage WHERE day_utc = ?`,
+    )
+      .bind(dayUtc)
+      .first<UsageRow>(),
+  ]);
+
+  if (
+    dailyRow &&
+    (dailyRow.requests_count >= quota.dailyRequests ||
+      dailyRow.audio_seconds + dailyRow.reserved_seconds + reservedSec >
+        quota.dailySeconds)
+  ) {
+    return errorResponse(
+      request,
+      'Daily Cloud AI burst limit reached. Try again after 00:00 UTC or use on-device Whisper.',
+      429,
+      'DAILY_QUOTA_EXCEEDED',
+    );
+  }
+
+  if (
+    monthlyRow &&
+    monthlyRow.audio_seconds + monthlyRow.reserved_seconds + reservedSec >
+      quota.monthlySeconds
+  ) {
+    return errorResponse(
+      request,
+      'Monthly Cloud AI allowance reached. Use on-device Whisper or renew your pass.',
+      429,
+      'MONTHLY_QUOTA_EXCEEDED',
+    );
+  }
+
+  if (
+    globalRow &&
+    globalRow.audio_seconds + globalRow.reserved_seconds + reservedSec >
+      globalDailyCap
+  ) {
+    return errorResponse(
+      request,
+      'Cloud AI daily capacity reached. Please try again later or use on-device Whisper.',
+      429,
+      'GLOBAL_QUOTA_EXCEEDED',
+    );
+  }
+
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE entitlement_usage_daily
+       SET reserved_seconds = reserved_seconds + ?, requests_count = requests_count + 1
+       WHERE entitlement_id = ? AND day_utc = ?`,
+    ).bind(reservedSec, entRow.id, dayUtc),
+    env.DB.prepare(
+      `UPDATE entitlement_usage_monthly
+       SET reserved_seconds = reserved_seconds + ?, requests_count = requests_count + 1
+       WHERE entitlement_id = ? AND month_utc = ?`,
+    ).bind(reservedSec, entRow.id, monthUtc),
+    env.DB.prepare(
+      `UPDATE global_ai_usage
+       SET reserved_seconds = reserved_seconds + ?, requests_count = requests_count + 1
+       WHERE day_utc = ?`,
+    ).bind(reservedSec, dayUtc),
+  ]);
+
   // Run Workers AI Whisper Large v3 Turbo (nothing stored to R2/KV)
   let aiResult: WhisperAiResponse;
   try {
@@ -326,6 +452,17 @@ export async function handleCloudTranscribe(
       input as never,
     )) as WhisperAiResponse;
   } catch (err) {
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE entitlement_usage_daily SET reserved_seconds = MAX(0, reserved_seconds - ?) WHERE entitlement_id = ? AND day_utc = ?`,
+      ).bind(reservedSec, entRow.id, dayUtc),
+      env.DB.prepare(
+        `UPDATE entitlement_usage_monthly SET reserved_seconds = MAX(0, reserved_seconds - ?) WHERE entitlement_id = ? AND month_utc = ?`,
+      ).bind(reservedSec, entRow.id, monthUtc),
+      env.DB.prepare(
+        `UPDATE global_ai_usage SET reserved_seconds = MAX(0, reserved_seconds - ?) WHERE day_utc = ?`,
+      ).bind(reservedSec, dayUtc),
+    ]);
     const msg = err instanceof Error ? err.message : String(err);
     console.error('Workers AI transcription error:', msg);
     if (/quota|rate|neuron|429|limit/i.test(msg)) {
@@ -351,15 +488,23 @@ export async function handleCloudTranscribe(
     segments.length > 0 ? Math.ceil(segments[segments.length - 1].endMs / 1000) : 0,
   );
 
-  await env.DB.prepare(
-    `INSERT INTO ai_usage (device_id, day_utc, audio_seconds, requests_count)
-     VALUES (?, ?, ?, 1)
-     ON CONFLICT(device_id, day_utc) DO UPDATE SET
-       audio_seconds = ai_usage.audio_seconds + excluded.audio_seconds,
-       requests_count = ai_usage.requests_count + 1`,
-  )
-    .bind(payload.deviceId, dayUtc, measuredDurationSec)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE entitlement_usage_daily
+       SET audio_seconds = audio_seconds + ?, reserved_seconds = MAX(0, reserved_seconds - ?)
+       WHERE entitlement_id = ? AND day_utc = ?`,
+    ).bind(measuredDurationSec, reservedSec, entRow.id, dayUtc),
+    env.DB.prepare(
+      `UPDATE entitlement_usage_monthly
+       SET audio_seconds = audio_seconds + ?, reserved_seconds = MAX(0, reserved_seconds - ?)
+       WHERE entitlement_id = ? AND month_utc = ?`,
+    ).bind(measuredDurationSec, reservedSec, entRow.id, monthUtc),
+    env.DB.prepare(
+      `UPDATE global_ai_usage
+       SET audio_seconds = audio_seconds + ?, reserved_seconds = MAX(0, reserved_seconds - ?)
+       WHERE day_utc = ?`,
+    ).bind(measuredDurationSec, reservedSec, dayUtc),
+  ]);
 
   return jsonResponse(request, {
     ok: true,

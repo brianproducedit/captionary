@@ -44,6 +44,30 @@ export function generateSyncCode(): string {
   return `CAP-${chars.slice(0, 4)}-${chars.slice(4, 8)}`;
 }
 
+export function generateRecoveryKey(): string {
+  const randomBytes = new Uint8Array(16);
+  crypto.getRandomValues(randomBytes);
+  let chars = '';
+  for (let i = 0; i < 16; i++) {
+    chars += SYNC_CODE_ALPHABET[randomBytes[i] % SYNC_CODE_ALPHABET.length];
+  }
+  return `CAP-REC-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}-${chars.slice(12, 16)}`;
+}
+
+export function generateClaimToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return toBase64Url(bytes);
+}
+
+export async function hashSecretToken(rawToken: string): Promise<string> {
+  const encoded = new TextEncoder().encode(rawToken.trim());
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 export async function hashSyncCode(rawSyncCode: string): Promise<string> {
   const normalized = normalizeSyncCode(rawSyncCode);
   const encoded = new TextEncoder().encode(normalized);

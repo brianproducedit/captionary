@@ -10,8 +10,9 @@ interface CheckoutStatusResponse {
   ok?: boolean;
   orderRef?: string;
   status?: 'pending' | 'paid' | 'failed' | 'cancelled';
-  tier?: 'pass24h' | 'creatorPro';
+  tier?: 'pass24h' | 'pass30d' | 'pass365d' | 'creatorPro';
   syncCode?: string | null;
+  recoveryKey?: string | null;
   error?: string;
 }
 
@@ -20,8 +21,21 @@ const MAX_POLL_ATTEMPTS = 12;
 
 function tierDisplayName(tier?: string): string {
   if (tier === 'pass24h') return '24-Hour Pass';
+  if (tier === 'pass30d') return '30-Day Creator Pass';
+  if (tier === 'pass365d') return '365-Day Cloud Pro';
   if (tier === 'creatorPro') return 'Creator Pro';
   return 'Captionary Pro';
+}
+
+function readClaimToken(orderRef: string, searchParams: URLSearchParams): string {
+  const fromUrl = searchParams.get('claim')?.trim();
+  if (fromUrl) return fromUrl;
+  if (!orderRef) return '';
+  try {
+    return window.sessionStorage.getItem(`captionary_claim_${orderRef}`) ?? '';
+  } catch {
+    return '';
+  }
 }
 
 export const PaymentConfirmation: React.FC = () => {
@@ -37,48 +51,59 @@ export const PaymentConfirmation: React.FC = () => {
   const instructions = state.instructions;
 
   const [copied, setCopied] = useState(false);
+  const [copiedRecovery, setCopiedRecovery] = useState(false);
   const [pollState, setPollState] = useState<{
     loading: boolean;
     status: 'pending' | 'paid' | 'failed' | 'cancelled' | 'error';
     tier?: string;
     syncCode?: string | null;
+    recoveryKey?: string | null;
     error?: string;
   }>({
     loading: Boolean(orderRef),
     status: 'pending',
   });
 
-  const fetchOrderStatus = useCallback(async (ref: string) => {
-    try {
-      const response = await fetch(
-        `${publicConfig.apiBaseUrl}/api/checkout/status?ref=${encodeURIComponent(ref)}`,
-      );
-      const data = (await response.json().catch(() => ({}))) as CheckoutStatusResponse;
-      if (!response.ok || !data.ok || !data.status) {
+  const claimToken = readClaimToken(orderRef, searchParams);
+
+  const fetchOrderStatus = useCallback(
+    async (ref: string) => {
+      try {
+        const claimParam = claimToken
+          ? `&claim=${encodeURIComponent(claimToken)}`
+          : '';
+        const response = await fetch(
+          `${publicConfig.apiBaseUrl}/api/checkout/status?ref=${encodeURIComponent(ref)}${claimParam}`,
+        );
+        const data = (await response.json().catch(() => ({}))) as CheckoutStatusResponse;
+        if (!response.ok || !data.ok || !data.status) {
+          setPollState({
+            loading: false,
+            status: 'error',
+            error: data.error || `Could not check order status (HTTP ${response.status}).`,
+          });
+          return 'error' as const;
+        }
+
+        setPollState((prev) => ({
+          loading: false,
+          status: data.status!,
+          tier: data.tier,
+          syncCode: data.syncCode ?? prev.syncCode ?? null,
+          recoveryKey: data.recoveryKey ?? prev.recoveryKey ?? null,
+        }));
+        return data.status;
+      } catch {
         setPollState({
           loading: false,
           status: 'error',
-          error: data.error || `Could not check order status (HTTP ${response.status}).`,
+          error: 'Network error while verifying Payonify order status.',
         });
         return 'error' as const;
       }
-
-      setPollState({
-        loading: false,
-        status: data.status,
-        tier: data.tier,
-        syncCode: data.syncCode ?? null,
-      });
-      return data.status;
-    } catch {
-      setPollState({
-        loading: false,
-        status: 'error',
-        error: 'Network error while verifying Payonify order status.',
-      });
-      return 'error' as const;
-    }
-  }, []);
+    },
+    [claimToken, setPollState],
+  );
 
   useEffect(() => {
     if (!orderRef) return;
@@ -253,6 +278,53 @@ export const PaymentConfirmation: React.FC = () => {
                   Open in Captionary App
                 </a>
               </div>
+
+              {pollState.recoveryKey ? (
+                <div
+                  className="mt-6 pt-5 border-t border-white/10 text-left space-y-2"
+                >
+                  <div
+                    className="text-xs font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--color-attention-yellow)' }}
+                  >
+                    Save Your One-Time Recovery Key
+                  </div>
+                  <p
+                    className="text-xs"
+                    style={{ color: 'var(--color-on-surface-variant)' }}
+                  >
+                    Store this key somewhere safe outside your phone. If you
+                    lose your phone, this is the only way to transfer your
+                    accountless pass.
+                  </p>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                    <code
+                      data-testid="recovery-key-value"
+                      className="text-sm font-bold select-all"
+                      style={{ color: 'var(--color-on-surface)' }}
+                    >
+                      {pollState.recoveryKey}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await copyText(pollState.recoveryKey!);
+                        if (ok) {
+                          setCopiedRecovery(true);
+                          window.setTimeout(() => setCopiedRecovery(false), 2000);
+                        }
+                      }}
+                      className="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer self-start sm:self-auto"
+                      style={{
+                        backgroundColor: 'var(--color-surface-container-high)',
+                        color: 'var(--color-on-surface)',
+                      }}
+                    >
+                      {copiedRecovery ? 'Copied Recovery Key' : 'Copy Recovery Key'}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">

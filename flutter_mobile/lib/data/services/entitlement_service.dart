@@ -15,6 +15,20 @@ class EntitlementActivationResult {
   final DateTime? expiresAt;
 }
 
+class EntitlementRecoveryResult {
+  const EntitlementRecoveryResult({
+    required this.tier,
+    required this.token,
+    required this.newRecoveryKey,
+    this.expiresAt,
+  });
+
+  final SubscriptionTier tier;
+  final String token;
+  final String newRecoveryKey;
+  final DateTime? expiresAt;
+}
+
 class EntitlementException implements Exception {
   const EntitlementException(this.message, {this.statusCode});
 
@@ -99,6 +113,43 @@ class EntitlementService {
     return _parseResult(body);
   }
 
+  Future<EntitlementRecoveryResult> recoverLicense({
+    required String recoveryKey,
+    required String deviceId,
+  }) async {
+    final normalized = recoveryKey.trim().toUpperCase();
+    if (normalized.isEmpty) {
+      throw const EntitlementException(
+        'Enter your Recovery Key (e.g. CAP-REC-XXXX-XXXX-XXXX-XXXX).',
+      );
+    }
+
+    final response = await _dio.post<dynamic>(
+      '$_apiBaseUrl/api/entitlements/recover',
+      data: {'recoveryKey': normalized, 'deviceId': deviceId},
+      options: Options(contentType: Headers.jsonContentType),
+    );
+
+    final statusCode = response.statusCode ?? 0;
+    final body = _asJsonMap(response.data);
+    if (statusCode < 200 || statusCode >= 300 || body['ok'] != true) {
+      throw EntitlementException(
+        (body['error'] as String?) ??
+            'Could not recover license (HTTP $statusCode).',
+        statusCode: statusCode,
+      );
+    }
+
+    final base = _parseResult(body);
+    final newKey = (body['newRecoveryKey'] as String?) ?? '';
+    return EntitlementRecoveryResult(
+      tier: base.tier,
+      token: base.token,
+      newRecoveryKey: newKey,
+      expiresAt: base.expiresAt,
+    );
+  }
+
   static Map<String, dynamic> _asJsonMap(dynamic raw) {
     if (raw is Map<String, dynamic>) return raw;
     if (raw is Map) return Map<String, dynamic>.from(raw);
@@ -111,6 +162,8 @@ class EntitlementService {
         (entitlement['tier'] as String?) ?? (body['tier'] as String?) ?? '';
     final tier = switch (rawTier) {
       'pass24h' => SubscriptionTier.pass24h,
+      'pass30d' => SubscriptionTier.pass30d,
+      'pass365d' => SubscriptionTier.pass365d,
       'creatorPro' => SubscriptionTier.creatorPro,
       _ => throw const EntitlementException(
         'Server returned an unrecognized entitlement tier.',
