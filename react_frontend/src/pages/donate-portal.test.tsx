@@ -44,7 +44,7 @@ describe('donation portal', () => {
         <App />
       </MemoryRouter>,
     )
-    expect(screen.getByText(/Select Fuel Tier/i)).toBeInTheDocument()
+    expect(screen.getByText(/Choose what to fuel/i)).toBeInTheDocument()
     expect(screen.queryByText(/Payment authorized/i)).not.toBeInTheDocument()
   })
 

@@ -107,27 +107,27 @@ class ProTeaserSheet extends StatelessWidget {
             const SizedBox(height: 8),
 
             Text(
-              'Captionary is currently in Free Beta with unlimited on-device Whisper AI. '
-              'Upcoming paid passes will unlock watermark removal and 1080p/4K exports via mobile money (EcoCash, Innbucks).',
+              'Cloud Pro adds Cloud AI transcription and watermark-free exports at 1080p by default, '
+              'with optional output up to 4K when source dimensions allow. Video is rendered on your device.',
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: AppColors.onSurfaceVariant, height: 1.4),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
 
-            // Upcoming tiers comparison preview
+            // Cloud Pro tier preview
             _buildTierFeatureRow(
               context,
               icon: Symbols.timer,
               title: '24-Hour Pass (\$0.99)',
-              subtitle: '24 hours of watermark removal & 1080p exports for single viral video edits.',
+              subtitle: '24 hours of watermark-free 1080p exports; up to 4K when the source permits.',
             ),
             const SizedBox(height: 12),
             _buildTierFeatureRow(
               context,
               icon: Symbols.diamond,
-              title: 'Creator Pro (\$7.99 Lifetime)',
-              subtitle: 'Permanent watermark removal, 1080p/4K exports, batch tools & custom font imports.',
+              title: '365-Day Cloud Pro (\$19.99)',
+              subtitle: '10 hrs/month Cloud AI; watermark-free 1080p by default, up to 4K when the source permits.',
               highlight: true,
             ),
             const SizedBox(height: 12),

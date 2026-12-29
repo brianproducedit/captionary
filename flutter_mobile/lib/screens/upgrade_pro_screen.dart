@@ -462,7 +462,9 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
           const Divider(color: AppColors.surfaceContainerHigh),
           const SizedBox(height: 12),
           _buildCheckFeature('600 min/month Cloud AI Whisper Large v3 Turbo'),
-          _buildCheckFeature('1080p Full HD & 4K clean video exports'),
+          _buildCheckFeature(
+            'Watermark-free 1080p by default; up to 4K when the source permits',
+          ),
           _buildCheckFeature('Custom font imports (.ttf / .otf)'),
           _buildCheckFeature('EcoCash, InnBucks & card support'),
           const SizedBox(height: 20),
@@ -545,7 +547,9 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
           const Divider(color: AppColors.surfaceContainerHigh),
           const SizedBox(height: 12),
           _buildCheckFeature('300 min Cloud AI Whisper Large v3 Turbo'),
-          _buildCheckFeature('1080p / 4K clean exports'),
+          _buildCheckFeature(
+            'Watermark-free 1080p by default; up to 4K when the source permits',
+          ),
           _buildCheckFeature('Recovery Key for phone swaps'),
           const SizedBox(height: 20),
           GhostPillButton(
@@ -619,7 +623,7 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
             ),
           ),
           Text(
-            '24 hours watermark-free with 1080p exports',
+            '24 hours · watermark-free 1080p by default · up to 4K if source permits',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.onSurfaceVariant),
           ),
@@ -627,7 +631,9 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
           const Divider(color: AppColors.surfaceContainerHigh),
           const SizedBox(height: 12),
           _buildCheckFeature('No watermark for 24 hours'),
-          _buildCheckFeature('1080p exports'),
+          _buildCheckFeature(
+            'Watermark-free 1080p by default; up to 4K when the source permits',
+          ),
           _buildCheckFeature('Mobile money activation'),
           const SizedBox(height: 20),
           GhostPillButton(

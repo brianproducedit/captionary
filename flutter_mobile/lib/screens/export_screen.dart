@@ -532,7 +532,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Remove watermarks and export up to 4K.',
+                  'Remove watermarks and export up to 4K when your source supports it.',
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: AppColors.onSurfaceVariant),
                   textAlign: TextAlign.center,

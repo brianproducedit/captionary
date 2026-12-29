@@ -37,7 +37,7 @@ const COMPARISON_ROWS = [
   {
     feature: 'Export quality and watermark',
     free: '720p · Watermark',
-    pro: '1080p / 4K · Clean export',
+    pro: 'Watermark-free 1080p by default · up to 4K if source permits',
   },
   {
     feature: 'Account / email required',

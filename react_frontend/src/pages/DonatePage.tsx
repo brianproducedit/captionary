@@ -107,121 +107,173 @@ export const DonatePage: React.FC = () => {
       data-donate-url={publicConfig.donateWebUrl}
     >
       <div className="flex flex-col w-full">
-        <div className="relative w-full overflow-hidden pb-[var(--spacing-space-3xl)]">
-          <div
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[380px] blur-3xl pointer-events-none -z-10"
-            style={{ backgroundImage: 'linear-gradient(to bottom, rgba(33, 150, 243, 0.15), rgba(249, 171, 255, 0.1), transparent)' }}
-          ></div>
-          <div
-            className="absolute -top-12 left-10 w-96 h-96 rounded-full blur-[100px] pointer-events-none -z-10"
-            style={{ backgroundColor: 'rgba(33, 150, 243, 0.1)' }}
-          ></div>
-          <div
-            className="absolute top-20 right-10 w-80 h-80 rounded-full blur-[100px] pointer-events-none -z-10"
-            style={{ backgroundColor: 'rgba(249, 171, 255, 0.1)' }}
-          ></div>
-
-          {/* Hero Section */}
-          <section className="flex flex-col items-center text-center pb-[var(--spacing-space-2xl)] max-w-4xl mx-auto pt-8">
-            <div className="mb-[var(--spacing-space-lg)] relative flex items-center justify-center">
+        <div className="relative w-full space-y-[var(--spacing-space-3xl)] pb-[var(--spacing-space-2xl)]">
+          <section
+            aria-labelledby="donate-heading"
+            className="relative isolate grid gap-8 overflow-hidden rounded-[1.75rem] border p-5 sm:p-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:p-12"
+            style={{
+              backgroundColor: 'var(--color-surface-container-lowest)',
+              backgroundImage:
+                'radial-gradient(circle at 88% 18%, rgba(249, 171, 255, 0.14), transparent 34%), radial-gradient(circle at 6% 90%, rgba(33, 150, 243, 0.14), transparent 40%)',
+              borderColor: 'rgba(137, 145, 157, 0.24)',
+              boxShadow: '0 24px 80px rgba(0, 0, 0, 0.28)',
+            }}
+          >
+            <div className="relative z-10">
               <div
-                className="absolute inset-0 rounded-full blur-xl opacity-40 animate-pulse"
-                style={{ backgroundImage: 'linear-gradient(to top right, var(--color-primary-container), var(--color-secondary))' }}
-              ></div>
-              <div
-                className="relative p-[var(--spacing-space-xs)] rounded-full shadow-[0_4px_24px_rgba(33,150,243,0.35)]"
-                style={{ backgroundColor: 'var(--color-surface-container-low)' }}
+                className="mb-5 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-xs"
+                style={{
+                  backgroundColor: 'rgba(28, 27, 27, 0.82)',
+                  borderColor: 'rgba(249, 171, 255, 0.2)',
+                  color: 'var(--color-secondary)',
+                }}
               >
-                <img
-                  alt="Captionary Open-Source Foundation Emblem"
-                  className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full object-cover"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuABENpPUIXPkO4lnSGrJU05nCximKB9kEW7pOOMQfgK2gAUrISb0UxrqwSA-vSTLPVKbFk5sbril5e8I8X3NMupNT_iczaq3ca6NxhiTxC7syftruEOThHdJpbJx_vT4QRjnUsDp8XN8H_FM9dgP9ZanhfS7Aq7GusGxaO8gBIsc2Sz9JSXm0dg7X9qDsmEJaWBUpXuMOfv3GLDiNL4dN3qp-_t2qTRgZG-2XB0LMrGHRRAFBd_fVmuDFvswISP90w-kw"
+                <MaterialIcon icon="volunteer_activism" className="text-base" />
+                Community-supported open source
+              </div>
+              <h1
+                id="donate-heading"
+                className="max-w-[13ch] text-[clamp(2.5rem,5.6vw,4.5rem)] font-bold leading-[1.04] tracking-[-0.05em]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Keep every voice{' '}
+                <span
+                  className="bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(100deg, var(--color-primary), #d5b3ff 55%, var(--color-secondary))',
+                  }}
+                >
+                  in the story.
+                </span>
+              </h1>
+              <p
+                className="mt-5 max-w-xl text-sm leading-relaxed sm:text-base"
+                style={{ color: 'var(--color-on-surface-variant)' }}
+              >
+                Help keep open-source captioning and regional speech tools
+                accessible to creators. Choose a one-time contribution in USD;
+                payment is handled by the external provider you select.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href="#contribution-options"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)]"
+                  style={{
+                    backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
+                    color: '#ffffff',
+                  }}
+                >
+                  Choose a contribution
+                  <MaterialIcon icon="arrow_downward" className="text-base" />
+                </a>
+                <span
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold"
+                  style={{
+                    borderColor: 'rgba(191, 199, 212, 0.2)',
+                    color: 'var(--color-on-surface-variant)',
+                  }}
+                >
+                  <MaterialIcon
+                    icon="payments"
+                    className="text-base"
+                    style={{ color: 'var(--color-tertiary)' }}
+                  />
+                  Amounts shown in USD
+                </span>
+              </div>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="relative mx-auto w-full max-w-[31rem] rounded-2xl border p-5 sm:p-6 lg:justify-self-end"
+              style={{
+                backgroundColor: 'rgba(20, 20, 20, 0.88)',
+                borderColor: 'rgba(191, 199, 212, 0.17)',
+                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.28)',
+              }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p
+                    className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: 'var(--color-primary)' }}
+                  >
+                    Voices worth supporting
+                  </p>
+                  <p className="mt-2 text-lg font-semibold">Speech belongs to everyone.</p>
+                </div>
+                <MaterialIcon
+                  icon="record_voice_over"
+                  className="text-2xl"
+                  style={{ color: 'var(--color-secondary)' }}
                 />
               </div>
-            </div>
-
-            <div
-              className="inline-flex items-center gap-[var(--spacing-space-xs)] px-3 sm:px-[var(--spacing-space-md)] py-1 sm:py-[var(--spacing-space-xxs)] rounded-full shadow-sm mb-3 sm:mb-[var(--spacing-space-md)]"
-              style={{ backgroundColor: 'var(--color-surface-container-high)' }}
-            >
-              <span className="w-2 h-2 rounded-full shadow-[0_0_8px_#4CAF50] animate-ping" style={{ backgroundColor: 'var(--color-tertiary)' }}></span>
-              <span
-                className="uppercase tracking-widest font-semibold text-[10px] sm:text-[11px]"
-                style={{ fontFamily: 'var(--font-body)', color: 'var(--color-tertiary)' }}
-              >
-                Open-Source & Serverless Initiative
-              </span>
-            </div>
-
-            <h1
-              className="tracking-tight max-w-3xl mb-2 sm:mb-[var(--spacing-space-sm)] font-bold leading-tight text-2xl sm:text-4xl md:text-5xl"
-              style={{ fontFamily: 'var(--font-display)', color: 'var(--color-on-surface)' }}
-            >
-              Donate Independent{' '}
-              <span
-                className="bg-clip-text text-transparent"
-                style={{ backgroundImage: 'linear-gradient(to right, var(--color-primary), var(--color-secondary), var(--color-secondary-fixed-dim))' }}
-              >
-                Open-Source Speech
-              </span>
-            </h1>
-
-            <p
-              className="max-w-2xl mb-6 sm:mb-[var(--spacing-space-xl)] text-sm sm:text-base md:text-lg leading-relaxed px-2"
-              style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}
-            >
-              Captionary is serverless and ad-light. Help keep regional African language speech-to-text models accessible,
-              privacy-respecting and uncensored for creators worldwide.
-            </p>
-
-            <div
-              className="inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 sm:gap-3 px-4 sm:px-6 py-2 sm:py-2.5 rounded-2xl sm:rounded-full shadow-md max-w-full text-center sm:text-left"
-              style={{ backgroundColor: 'var(--color-surface-container-lowest)' }}
-            >
-              <div className="flex -space-x-2 overflow-hidden shrink-0">
-                <span
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold"
-                  style={{
-                    backgroundColor: 'var(--color-primary-container)',
-                    color: 'var(--color-on-primary)',
-                    fontFamily: 'var(--font-body)',
-                    fontSize: 'var(--text-caption-code)'
-                  }}
-                >
-                  ZW
-                </span>
-                <span
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold"
-                  style={{
-                    backgroundColor: 'var(--color-secondary-container)',
-                    color: 'var(--color-on-secondary)',
-                    fontFamily: 'var(--font-body)',
-                    fontSize: 'var(--text-caption-code)'
-                  }}
-                >
-                  ZA
-                </span>
-                <span
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-full font-bold"
-                  style={{
-                    backgroundColor: 'var(--color-tertiary-container)',
-                    color: 'var(--color-on-tertiary)',
-                    fontFamily: 'var(--font-body)',
-                    fontSize: 'var(--text-caption-code)'
-                  }}
-                >
-                  KE
-                </span>
+              <div className="mt-5 space-y-2">
+                {[
+                  ['Shona', 'translate'],
+                  ['isiZulu', 'language'],
+                  ['Sepedi', 'graphic_eq'],
+                ].map(([language, icon], index) => (
+                  <div
+                    key={language}
+                    className="flex items-center justify-between rounded-xl border px-3.5 py-3"
+                    style={{
+                      backgroundColor: 'var(--color-surface-container-low)',
+                      borderColor: 'rgba(137, 145, 157, 0.16)',
+                    }}
+                  >
+                    <span className="flex items-center gap-3">
+                      <MaterialIcon
+                        icon={icon}
+                        className="text-lg"
+                        style={{
+                          color: [
+                            'var(--color-primary)',
+                            'var(--color-secondary)',
+                            'var(--color-tertiary)',
+                          ][index],
+                        }}
+                      />
+                      <span className="text-sm font-medium">{language}</span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      {[12, 20, 14, 24, 16, 21, 11].map((height, bar) => (
+                        <span
+                          key={bar}
+                          className="w-1 rounded-full"
+                          style={{
+                            height: `${height}px`,
+                            backgroundColor:
+                              index === 0
+                                ? 'var(--color-primary-container)'
+                                : index === 1
+                                  ? 'var(--color-secondary)'
+                                  : 'var(--color-tertiary)',
+                            opacity: 0.8,
+                          }}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                ))}
               </div>
-              <span className="text-xs sm:text-sm font-medium" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface)' }}>
-                Independent creators & researchers keeping regional speech free
-              </span>
-              <MaterialIcon icon="verified" className="text-[18px] shrink-0" style={{ color: 'var(--color-tertiary)' }} />
+              <p
+                className="mt-4 flex items-center gap-2 text-xs"
+                style={{ color: 'var(--color-on-surface-variant)' }}
+              >
+                <MaterialIcon
+                  icon="open_in_new"
+                  className="text-base"
+                  style={{ color: 'var(--color-tertiary)' }}
+                />
+                Payments happen off-site; this page never marks them as settled.
+              </p>
             </div>
           </section>
 
           {/* STEP 01: Fuel Tier Selection */}
-          <section className="w-full mb-[var(--spacing-space-3xl)]">
+          <section id="contribution-options" className="w-full scroll-mt-24">
             <div className="flex items-center justify-between mb-[var(--spacing-space-lg)]">
               <div>
                 <span
@@ -234,7 +286,7 @@ export const DonatePage: React.FC = () => {
                   className="tracking-tight font-semibold"
                   style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-headline-md)', color: 'var(--color-on-surface)' }}
                 >
-                  Select Fuel Tier
+                  Choose what to fuel
                 </h2>
               </div>
               <div
@@ -247,7 +299,7 @@ export const DonatePage: React.FC = () => {
                 }}
               >
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-tertiary)' }}></span>
-                Static page • payments happen off-site
+                One-time contributions · USD
               </div>
             </div>
 

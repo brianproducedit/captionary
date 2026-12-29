@@ -107,108 +107,224 @@ export const DownloadPage: React.FC = () => {
         paddingLeft: 'var(--spacing-margin-mobile)',
         paddingRight: 'var(--spacing-margin-mobile)',
       }}>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl border text-center p-5 sm:p-10 md:p-14 mb-8 sm:mb-12"
+      <section
+        aria-labelledby="download-heading"
+        className="relative isolate mb-8 overflow-hidden rounded-[1.75rem] border sm:mb-12"
         style={{
           backgroundColor: 'var(--color-surface-container-lowest)',
-          borderColor: 'rgba(64, 71, 82, 0.4)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)',
-        }}>
-        {/* Glow ambient effects */}
-        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full blur-3xl opacity-20 pointer-events-none"
-          style={{ background: 'radial-gradient(circle, #2196f3 0%, #86039c 100%)' }} />
-
-        <div className="relative z-10 flex flex-col items-center max-w-3xl mx-auto">
-          {/* Header Badges */}
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider"
-              style={{
-                backgroundColor: 'var(--color-surface-container-high)',
-                color: 'var(--color-on-surface-variant)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-              }}>
-              <MaterialIcon icon="android" className="text-sm" style={{ color: 'var(--color-tertiary)' }} />
-              Android Mobile App
-            </span>
-            {getStatusBadge()}
-            {release && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold"
+          backgroundImage:
+            'radial-gradient(circle at 85% 12%, rgba(134, 3, 156, 0.18), transparent 34%), radial-gradient(circle at 5% 90%, rgba(33, 150, 243, 0.14), transparent 40%)',
+          borderColor: 'rgba(137, 145, 157, 0.24)',
+          boxShadow: '0 24px 80px rgba(0, 0, 0, 0.3)',
+        }}
+      >
+        <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:p-12">
+          <div className="relative z-10">
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-xs"
                 style={{
-                  backgroundColor: 'rgba(158, 202, 255, 0.15)',
+                  backgroundColor: 'rgba(28, 27, 27, 0.82)',
+                  borderColor: 'rgba(158, 202, 255, 0.2)',
                   color: 'var(--color-primary)',
-                  border: '1px solid rgba(158, 202, 255, 0.3)',
-                }}>
-                v{release.version}
+                }}
+              >
+                <MaterialIcon icon="android" className="text-sm" />
+                Android Mobile App
               </span>
-            )}
-          </div>
-
-          <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-3 sm:mb-4"
-            style={{
-              fontFamily: 'var(--font-display)',
-              color: 'var(--color-on-surface)',
-              lineHeight: 1.15,
-            }}>
-            Download <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">Captionary</span>
-          </h1>
-
-          <p className="text-sm sm:text-base md:text-lg text-gray-300 max-w-2xl mb-6 sm:mb-8 leading-relaxed"
-            style={{ color: 'var(--color-on-surface-variant)' }}>
-            On-device AI speech captioning and video subtitling studio for African creators.
-            100% offline, privacy-first, with zero cloud uploads and zero telemetry.
-          </p>
-
-          {/* Primary Action Button & Refresh Button */}
-          <div className="flex items-center justify-center gap-2.5 sm:gap-4 w-full max-w-md mx-auto">
-            <a
-              href={universalAsset?.downloadUrl || `${publicConfig.githubReleasesUrl}/latest/download/app-release.apk`}
-              download
-              className="flex-1 min-w-0 flex items-center justify-center gap-2.5 sm:gap-3 px-4 sm:px-8 py-3.5 sm:py-4 rounded-full font-semibold transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg"
-              style={{
-                backgroundImage: 'linear-gradient(to right, var(--color-primary-container), var(--color-secondary-container))',
-                color: 'var(--color-on-primary)',
-                boxShadow: '0 8px 24px rgba(33, 150, 243, 0.35)',
-              }}
-            >
-              <MaterialIcon icon="download" className="text-xl sm:text-2xl shrink-0" />
-              <div className="flex flex-col text-left min-w-0">
-                <span className="text-xs sm:text-sm font-bold truncate">Download Universal APK</span>
-                <span className="text-[11px] sm:text-xs opacity-90 truncate">
-                  {universalAsset?.sizeFormatted || '~80 MB'} · All Android phones
+              {getStatusBadge()}
+              {release ? (
+                <span
+                  className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'rgba(158, 202, 255, 0.1)',
+                    borderColor: 'rgba(158, 202, 255, 0.2)',
+                    color: 'var(--color-primary)',
+                  }}
+                >
+                  v{release.version}
                 </span>
-              </div>
-            </a>
+              ) : null}
+            </div>
 
-            <button
-              onClick={() => loadReleaseData(true)}
-              disabled={refreshing}
-              title="Check for latest release updates"
-              aria-label="Check for latest release updates"
-              className="shrink-0 flex items-center justify-center p-3.5 sm:p-4 rounded-full border transition-colors hover:bg-gray-800 cursor-pointer"
-              style={{
-                borderColor: 'rgba(64, 71, 82, 0.5)',
-                backgroundColor: 'var(--color-surface-container-high)',
-                color: 'var(--color-on-surface-variant)',
-              }}
+            <h1
+              id="download-heading"
+              className="max-w-[12ch] text-[clamp(2.6rem,5.6vw,4.5rem)] font-bold leading-[1.04] tracking-[-0.05em]"
+              style={{ fontFamily: 'var(--font-display)' }}
             >
-              <MaterialIcon icon="refresh" className={`text-xl ${refreshing ? 'animate-spin' : ''}`} />
-            </button>
+              Download{' '}
+              <span
+                className="bg-clip-text text-transparent"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(100deg, var(--color-primary), #d5b3ff 55%, var(--color-secondary))',
+                }}
+              >
+                Captionary.
+              </span>
+            </h1>
+            <p
+              className="mt-4 max-w-xl text-sm leading-relaxed sm:text-base"
+              style={{ color: 'var(--color-on-surface-variant)' }}
+            >
+              Get the Android caption studio built for on-device Whisper, with
+              optional Cloud Pro when you choose it. Pick the APK that matches
+              your phone—or use the universal build.
+            </p>
+
+            <div className="mt-6 flex w-full max-w-lg items-stretch gap-2.5 sm:gap-3">
+              <a
+                href={
+                  universalAsset?.downloadUrl ||
+                  `${publicConfig.githubReleasesUrl}/latest/download/app-release.apk`
+                }
+                download
+                className="flex min-w-0 flex-1 items-center justify-center gap-3 rounded-full px-4 py-3.5 font-semibold shadow-lg transition-transform hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] motion-reduce:transform-none motion-reduce:transition-none sm:px-6"
+                style={{
+                  backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
+                  color: '#ffffff',
+                  boxShadow: '0 10px 28px rgba(33, 150, 243, 0.22)',
+                }}
+              >
+                <MaterialIcon icon="download" className="shrink-0 text-xl" />
+                <span className="flex min-w-0 flex-col text-left">
+                  <span className="truncate text-xs font-bold sm:text-sm">
+                    Download Universal APK
+                  </span>
+                  <span className="truncate text-[10px] opacity-90 sm:text-xs">
+                    {universalAsset?.sizeFormatted || '~80 MB'} · All compatible phones
+                  </span>
+                </span>
+              </a>
+              <button
+                type="button"
+                onClick={() => loadReleaseData(true)}
+                disabled={refreshing}
+                title="Check for latest release updates"
+                aria-label="Check for latest release updates"
+                className="shrink-0 rounded-full border p-3.5 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] disabled:opacity-60"
+                style={{
+                  borderColor: 'rgba(191, 199, 212, 0.24)',
+                  backgroundColor: 'var(--color-surface-container-high)',
+                  color: 'var(--color-on-surface)',
+                }}
+              >
+                <MaterialIcon
+                  icon="refresh"
+                  className={`text-xl ${refreshing ? 'animate-spin' : ''}`}
+                />
+              </button>
+            </div>
+
+            <div
+              className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs"
+              style={{ color: 'var(--color-on-surface-variant)' }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <MaterialIcon
+                  icon="verified_user"
+                  className="text-base"
+                  style={{ color: 'var(--color-tertiary)' }}
+                />
+                AGPL-3.0 open source
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MaterialIcon
+                  icon="phonelink_setup"
+                  className="text-base"
+                  style={{ color: 'var(--color-primary)' }}
+                />
+                Requires {publicConfig.minAndroidVersion}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MaterialIcon
+                  icon="memory"
+                  className="text-base"
+                  style={{ color: 'var(--color-secondary)' }}
+                />
+                {publicConfig.recommendedRam}
+              </span>
+            </div>
           </div>
 
-          {/* Sub-meta */}
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-5 sm:mt-6 text-xs text-gray-400">
-            <span className="inline-flex items-center gap-1.5">
-              <MaterialIcon icon="security" className="text-sm" style={{ color: 'var(--color-tertiary)' }} />
-              AGPL-3.0 Open Source
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MaterialIcon icon="phonelink_setup" className="text-sm" style={{ color: 'var(--color-primary)' }} />
-              Requires {publicConfig.minAndroidVersion}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MaterialIcon icon="memory" className="text-sm" style={{ color: 'var(--color-secondary)' }} />
-              {publicConfig.recommendedRam}
-            </span>
+          <div
+            aria-hidden="true"
+            className="relative mx-auto w-full max-w-[30rem] rounded-2xl border p-5 sm:p-6 lg:justify-self-end"
+            style={{
+              backgroundColor: 'rgba(20, 20, 20, 0.88)',
+              borderColor: 'rgba(191, 199, 212, 0.17)',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p
+                className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                style={{ color: 'var(--color-primary)' }}
+              >
+                Android package
+              </p>
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold"
+                style={{
+                  backgroundColor: 'rgba(120, 220, 119, 0.1)',
+                  color: 'var(--color-tertiary)',
+                }}
+              >
+                <MaterialIcon icon="check_circle" className="text-sm" />
+                Ready to install
+              </span>
+            </div>
+            <div
+              className="my-5 flex min-h-44 items-center justify-center overflow-hidden rounded-xl border"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 50% 25%, rgba(158, 202, 255, 0.24), transparent 40%), linear-gradient(145deg, #101c2c, #1d1730 72%, #27162a)',
+                borderColor: 'rgba(255, 255, 255, 0.08)',
+              }}
+            >
+              <div className="text-center">
+                <div
+                  className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[1.35rem] border border-white/15 shadow-xl"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(140deg, var(--color-primary-container), var(--color-secondary-container))',
+                    color: '#ffffff',
+                  }}
+                >
+                  <MaterialIcon icon="closed_caption" className="text-4xl" />
+                </div>
+                <p className="text-lg font-bold tracking-tight">Captionary</p>
+                <p
+                  className="mt-1 text-xs"
+                  style={{ color: 'var(--color-on-surface-variant)' }}
+                >
+                  {release ? `Version ${release.version}` : 'Universal Android APK'}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ['APK size', universalAsset?.sizeFormatted || '~80 MB'],
+                ['Minimum Android', publicConfig.minAndroidVersion],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-xl border p-3"
+                  style={{
+                    backgroundColor: 'var(--color-surface-container-low)',
+                    borderColor: 'rgba(137, 145, 157, 0.16)',
+                  }}
+                >
+                  <p
+                    className="text-[10px] font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--color-on-surface-variant)' }}
+                  >
+                    {label}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">{value}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

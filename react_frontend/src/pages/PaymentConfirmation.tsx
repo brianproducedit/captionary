@@ -148,15 +148,20 @@ export const PaymentConfirmation: React.FC = () => {
 
     return (
       <div
-        className="max-w-4xl mx-auto pb-[var(--spacing-space-xl)] pt-8"
+        className="max-w-5xl mx-auto pb-[var(--spacing-space-3xl)] pt-6 sm:pt-10"
         style={{
           paddingLeft: 'var(--spacing-margin-mobile)',
           paddingRight: 'var(--spacing-margin-mobile)',
         }}
       >
         <div
-          className="rounded-lg shadow-2xl overflow-hidden p-[var(--spacing-space-md)] md:p-[var(--spacing-space-2xl)]"
-          style={{ backgroundColor: '#141414' }}
+          className="relative overflow-hidden rounded-[1.75rem] border p-5 shadow-2xl sm:p-8 lg:p-10"
+          style={{
+            backgroundColor: 'var(--color-surface-container-lowest)',
+            backgroundImage:
+              'radial-gradient(circle at 50% 0%, rgba(33, 150, 243, 0.1), transparent 38%), radial-gradient(circle at 95% 35%, rgba(134, 3, 156, 0.1), transparent 30%)',
+            borderColor: 'rgba(137, 145, 157, 0.24)',
+          }}
         >
           <div className="flex flex-col items-center text-center space-y-4">
             <div
@@ -177,6 +182,8 @@ export const PaymentConfirmation: React.FC = () => {
             </div>
 
             <div
+              role="status"
+              aria-live="polite"
               className="inline-flex items-center gap-2 px-4 py-1 rounded-full uppercase text-xs font-semibold"
               style={{
                 backgroundColor: isPaid
@@ -229,12 +236,79 @@ export const PaymentConfirmation: React.FC = () => {
             </p>
           </div>
 
+          <ol
+            aria-label="Payment and activation progress"
+            className="mt-8 grid grid-cols-1 gap-2 sm:grid-cols-3"
+          >
+            {[
+              {
+                title: 'Checkout started',
+                detail: 'Order created',
+                icon: 'receipt_long',
+                color: 'var(--color-primary)',
+              },
+              {
+                title: isPaid
+                  ? 'Payment received'
+                  : isFailed
+                    ? 'Payment not completed'
+                    : 'Checking payment',
+                detail: isPaid
+                  ? 'Provider confirmed'
+                  : isFailed
+                    ? 'No charge settled'
+                    : 'Waiting for provider',
+                icon: isPaid ? 'check_circle' : isFailed ? 'cancel' : 'schedule',
+                color: isPaid
+                  ? 'var(--color-tertiary)'
+                  : isFailed
+                    ? '#ff8a80'
+                    : 'var(--color-attention-yellow)',
+              },
+              {
+                title: 'Activate your pass',
+                detail: isPaid ? 'Use your Sync Code' : 'Code after confirmation',
+                icon: 'smartphone',
+                color: 'var(--color-secondary)',
+              },
+            ].map((step, index) => (
+              <li
+                key={step.title}
+                className="flex items-start gap-3 rounded-xl border p-3"
+                style={{
+                  backgroundColor: 'var(--color-surface-container-low)',
+                  borderColor: 'rgba(137, 145, 157, 0.16)',
+                }}
+              >
+                <MaterialIcon
+                  icon={step.icon}
+                  className="mt-0.5 text-lg"
+                  style={{ color: step.color }}
+                />
+                <span>
+                  <span
+                    className="block text-xs font-semibold"
+                    style={{ color: 'var(--color-on-surface)' }}
+                  >
+                    {String(index + 1).padStart(2, '0')} · {step.title}
+                  </span>
+                  <span
+                    className="mt-1 block text-[10px]"
+                    style={{ color: 'var(--color-on-surface-variant)' }}
+                  >
+                    {step.detail}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+
           {isPaid && pollState.syncCode ? (
             <div
-              className="mt-8 rounded-DEFAULT p-6 text-center space-y-4"
+              className="mt-6 rounded-2xl border p-5 text-center sm:p-7"
               style={{
-                backgroundColor: '#1c1b1b',
-                border: '1px solid rgba(66, 165, 71, 0.35)',
+                backgroundColor: 'rgba(120, 220, 119, 0.06)',
+                borderColor: 'rgba(120, 220, 119, 0.3)',
               }}
             >
               <div
@@ -269,9 +343,8 @@ export const PaymentConfirmation: React.FC = () => {
                   href={`captionary://activate?code=${encodeURIComponent(pollState.syncCode)}`}
                   className="w-full sm:w-auto px-6 py-2.5 rounded-full font-semibold text-sm flex items-center justify-center gap-2"
                   style={{
-                    backgroundImage:
-                      'linear-gradient(to right, var(--color-primary-container), #673AB7)',
-                    color: 'var(--color-on-primary)',
+                    backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
+                    color: '#ffffff',
                   }}
                 >
                   <MaterialIcon icon="open_in_new" className="text-base" />
@@ -343,11 +416,10 @@ export const PaymentConfirmation: React.FC = () => {
               ) : null}
               <Link
                 to="/upgrade"
-                className="px-6 py-3 rounded-full font-semibold text-sm"
+                className="rounded-full px-6 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)]"
                 style={{
-                  backgroundImage:
-                    'linear-gradient(to right, var(--color-primary-container), #673AB7)',
-                  color: 'var(--color-on-primary)',
+                  backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
+                  color: '#ffffff',
                 }}
               >
                 {isFailed ? 'Try upgrade again' : 'Back to upgrade'}
@@ -377,21 +449,26 @@ export const PaymentConfirmation: React.FC = () => {
 
   return (
     <div
-      className="max-w-7xl mx-auto pb-[var(--spacing-space-xl)] flex flex-col"
+      className="max-w-7xl mx-auto flex flex-col pb-[var(--spacing-space-3xl)]"
       style={{
         paddingLeft: 'var(--spacing-margin-mobile)',
         paddingRight: 'var(--spacing-margin-mobile)',
       }}
     >
-      <div className="relative max-w-4xl mx-auto w-full pt-8 pb-[var(--spacing-space-xl)]">
+      <div className="relative mx-auto w-full max-w-6xl pt-6 pb-[var(--spacing-space-xl)] sm:pt-10">
         <div
-          className="relative rounded-lg shadow-2xl overflow-hidden p-[var(--spacing-space-md)] md:p-[var(--spacing-space-2xl)]"
-          style={{ backgroundColor: '#141414' }}
+          className="relative overflow-hidden rounded-[1.75rem] border p-5 shadow-2xl sm:p-8 lg:p-10"
+          style={{
+            backgroundColor: 'var(--color-surface-container-lowest)',
+            backgroundImage:
+              'radial-gradient(circle at 90% 5%, rgba(255, 193, 7, 0.11), transparent 32%), linear-gradient(115deg, rgba(33, 150, 243, 0.06), transparent 60%)',
+            borderColor: 'rgba(137, 145, 157, 0.24)',
+          }}
         >
           <div className="flex flex-col items-center text-center space-y-[var(--spacing-space-md)]">
             <div
               className="relative w-20 h-20 rounded-full flex items-center justify-center"
-              style={{ backgroundColor: '#1c1b1b', color: 'var(--color-attention-yellow)' }}
+              style={{ backgroundColor: 'rgba(255, 193, 7, 0.1)', color: 'var(--color-attention-yellow)' }}
             >
               <MaterialIcon icon="schedule" className="text-[44px]" />
             </div>
@@ -431,8 +508,11 @@ export const PaymentConfirmation: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-[var(--spacing-space-lg)] mt-[var(--spacing-space-2xl)]">
             <div
-              className="md:col-span-7 rounded-DEFAULT p-[var(--spacing-space-lg)]"
-              style={{ backgroundColor: '#1c1b1b' }}
+              className="md:col-span-7 rounded-2xl border p-[var(--spacing-space-lg)]"
+              style={{
+                backgroundColor: 'var(--color-surface-container-low)',
+                borderColor: 'rgba(137, 145, 157, 0.16)',
+              }}
             >
               <div className="flex items-center justify-between mb-[var(--spacing-space-md)]">
                 <span
@@ -460,7 +540,7 @@ export const PaymentConfirmation: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span style={{ color: 'var(--color-on-surface-variant)' }}>Intended amount</span>
                   <span className="font-semibold" style={{ color: 'var(--color-on-surface)' }}>
-                    ${amount.toFixed(2)} · {tierName}
+                    ${amount.toFixed(2)} USD · {tierName}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -489,8 +569,11 @@ export const PaymentConfirmation: React.FC = () => {
             </div>
 
             <div
-              className="md:col-span-5 rounded-DEFAULT p-[var(--spacing-space-lg)]"
-              style={{ backgroundColor: '#1c1b1b' }}
+              className="md:col-span-5 rounded-2xl border p-[var(--spacing-space-lg)]"
+              style={{
+                backgroundColor: 'var(--color-surface-container-low)',
+                borderColor: 'rgba(137, 145, 157, 0.16)',
+              }}
             >
               <span
                 className="font-semibold uppercase"
@@ -521,8 +604,8 @@ export const PaymentConfirmation: React.FC = () => {
               to="/donate"
               className="w-full md:w-auto px-[var(--spacing-space-xl)] py-[var(--spacing-space-sm)] rounded-full font-semibold flex items-center justify-center gap-[var(--spacing-space-xs)]"
               style={{
-                backgroundImage: 'linear-gradient(to right, var(--color-primary-container), #673AB7)',
-                color: 'var(--color-on-primary)',
+                backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
+                color: '#ffffff',
                 fontFamily: 'var(--font-body)',
                 fontSize: 'var(--text-label-lg)',
               }}

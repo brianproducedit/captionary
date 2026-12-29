@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { MaterialIcon } from '../components/MaterialIcon';
 import captionaryLogo from '../assets/images/captionary_logo.png';
 
@@ -13,10 +14,16 @@ export const AboutProject: React.FC = () => {
           </div>
 
           {/* Hero Section */}
-          <section className="relative pt-8 pb-[var(--spacing-space-3xl)] flex flex-col items-center text-center max-w-5xl mx-auto px-[var(--spacing-margin-mobile)]">
+          <section
+            className="relative mx-auto flex max-w-5xl flex-col items-center overflow-hidden rounded-[1.75rem] border px-[var(--spacing-margin-mobile)] pb-[var(--spacing-space-3xl)] pt-8 text-center"
+            style={{
+              backgroundColor: 'rgba(14, 14, 14, 0.72)',
+              borderColor: 'rgba(137, 145, 157, 0.22)',
+            }}
+          >
             <div className="inline-flex items-center gap-[var(--spacing-space-xs)] px-[var(--spacing-space-md)] py-[var(--spacing-space-xxs)] rounded-full mb-[var(--spacing-space-lg)] shadow-[0_0_20px_rgba(33,150,243,0.2)]"
               style={{ backgroundColor: 'var(--color-surface-container-high)' }}>
-              <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: 'var(--color-tertiary)' }}></span>
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-tertiary)' }}></span>
               <span className="font-semibold uppercase tracking-widest"
                 style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-caption-code)', color: 'var(--color-tertiary)' }}>
                 Open-Source & Independent
@@ -44,25 +51,25 @@ export const AboutProject: React.FC = () => {
 
             <p className="mt-[var(--spacing-space-md)] max-w-3xl text-sm sm:text-base md:text-lg leading-relaxed"
               style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>
-              Captionary is a free, fast and secure tool for creators. We believe your content is yours, which is why your audio stays on your device and never goes to the cloud.
+              Captionary starts with on-device transcription, so your video and audio stay on your phone. Cloud Pro is optional: when you choose it, the app sends compressed audio for transcription, never the original video.
             </p>
 
             {/* Quick Highlights Grid */}
             <div className="mt-[var(--spacing-space-2xl)] grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 w-full max-w-4xl">
               <div className="p-3 sm:p-4 rounded-xl flex flex-col items-center justify-center text-center"
                 style={{ backgroundColor: 'var(--color-surface-container-low)' }}>
-                <span className="font-bold text-xl sm:text-2xl" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-primary)' }}>100%</span>
-                <span className="uppercase tracking-wider mt-[var(--spacing-space-xxs)] text-[10px] sm:text-[11px]" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>Free to Use</span>
+                <span className="font-bold text-xl sm:text-2xl" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-primary)' }}>Free</span>
+                <span className="uppercase tracking-wider mt-[var(--spacing-space-xxs)] text-[10px] sm:text-[11px]" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>On-device captions</span>
               </div>
               <div className="p-3 sm:p-4 rounded-xl flex flex-col items-center justify-center text-center"
                 style={{ backgroundColor: 'var(--color-surface-container-low)' }}>
-                <span className="font-bold text-xl sm:text-2xl" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-tertiary)' }}>Private</span>
-                <span className="uppercase tracking-wider mt-[var(--spacing-space-xxs)] text-[10px] sm:text-[11px]" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>On-Device Only</span>
+                <span className="font-bold text-xl sm:text-2xl" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-tertiary)' }}>Opt-in</span>
+                <span className="uppercase tracking-wider mt-[var(--spacing-space-xxs)] text-[10px] sm:text-[11px]" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>Cloud Pro</span>
               </div>
               <div className="p-3 sm:p-4 rounded-xl flex flex-col items-center justify-center text-center"
                 style={{ backgroundColor: 'var(--color-surface-container-low)' }}>
-                <span className="font-bold text-xl sm:text-2xl" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-secondary)' }}>Fast</span>
-                <span className="uppercase tracking-wider mt-[var(--spacing-space-xxs)] text-[10px] sm:text-[11px]" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>Instant Results</span>
+                <span className="font-bold text-xl sm:text-2xl" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-secondary)' }}>No email</span>
+                <span className="uppercase tracking-wider mt-[var(--spacing-space-xxs)] text-[10px] sm:text-[11px]" style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-surface-variant)' }}>Accountless passes</span>
               </div>
               <div className="p-3 sm:p-4 rounded-xl flex flex-col items-center justify-center text-center"
                 style={{ backgroundColor: 'var(--color-surface-container-low)' }}>
@@ -88,7 +95,7 @@ export const AboutProject: React.FC = () => {
               <h2 className="font-bold mt-[var(--spacing-space-xxs)]" style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-headline-xl)', color: 'var(--color-on-surface)' }}>Built for Creators</h2>
             </div>
             <p className="max-w-md" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body-md)', color: 'var(--color-on-surface-variant)' }}>
-              Designed from the ground up to give creators the tools they need without the subscription fees or privacy compromises.
+              Built around local-first tools and clear choices: use the free on-device workflow or purchase an optional, manually renewed Cloud Pro pass.
             </p>
           </div>
 
@@ -106,7 +113,7 @@ export const AboutProject: React.FC = () => {
                 <span className="uppercase tracking-wider font-semibold" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-caption-code)', color: 'var(--color-primary)' }}>Privacy First</span>
                 <h3 className="font-semibold mt-[var(--spacing-space-xs)] mb-[var(--spacing-space-sm)]" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-headline-sm)', color: 'var(--color-on-surface)' }}>Local Processing</h3>
                 <p className="leading-relaxed" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body-md)', color: 'var(--color-on-surface-variant)' }}>
-                  Your audio stays on your device. We don't upload your content to our servers, ensuring complete privacy and security for your unreleased videos.
+                  Free on-device transcription keeps the video and audio on your phone. If you select Cloud Pro, only compressed audio is sent for inference; the original video is not uploaded.
                 </p>
               </div>
             </div>
@@ -121,10 +128,10 @@ export const AboutProject: React.FC = () => {
                   style={{ backgroundColor: 'var(--color-surface-container-high)', color: 'var(--color-tertiary)' }}>
                   <MaterialIcon icon="speed" className="text-2xl" />
                 </div>
-                <span className="uppercase tracking-wider font-semibold" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-caption-code)', color: 'var(--color-tertiary)' }}>Performance</span>
-                <h3 className="font-semibold mt-[var(--spacing-space-xs)] mb-[var(--spacing-space-sm)]" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-headline-sm)', color: 'var(--color-on-surface)' }}>Lightning Fast</h3>
+                <span className="uppercase tracking-wider font-semibold" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-caption-code)', color: 'var(--color-tertiary)' }}>Offline-ready</span>
+                <h3 className="font-semibold mt-[var(--spacing-space-xs)] mb-[var(--spacing-space-sm)]" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-headline-sm)', color: 'var(--color-on-surface)' }}>Work at your pace</h3>
                 <p className="leading-relaxed" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body-md)', color: 'var(--color-on-surface-variant)' }}>
-                  By processing locally, we eliminate the need to upload large video files over slow connections. Get your captions instantly, wherever you are.
+                  Use on-device Whisper without an internet connection. When you need the cloud model, choose that option deliberately from the app.
                 </p>
               </div>
             </div>
@@ -139,14 +146,59 @@ export const AboutProject: React.FC = () => {
                   style={{ backgroundColor: 'var(--color-surface-container-high)', color: 'var(--color-secondary)' }}>
                   <MaterialIcon icon="code_blocks" className="text-2xl" />
                 </div>
-                <span className="uppercase tracking-wider font-semibold" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-caption-code)', color: 'var(--color-secondary)' }}>Open Source - Beta</span>
-                <h3 className="font-semibold mt-[var(--spacing-space-xs)] mb-[var(--spacing-space-sm)]" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-headline-sm)', color: 'var(--color-on-surface)' }}>Beta Program is Free</h3>
+                <span className="uppercase tracking-wider font-semibold" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-caption-code)', color: 'var(--color-secondary)' }}>Open source</span>
+                <h3 className="font-semibold mt-[var(--spacing-space-xs)] mb-[var(--spacing-space-sm)]" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-headline-sm)', color: 'var(--color-on-surface)' }}>A clear, accountless model</h3>
                 <p className="leading-relaxed" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body-md)', color: 'var(--color-on-surface-variant)' }}>
-                  {/* Captionary is open source under the AGPL-3.0 license. This means it will always remain free, with no hidden subscriptions or paywalls. */}
-                  Captionary is still in beta so it will remain free until its performance is efficient.
+                  Captionary is published under AGPL-3.0. Cloud Pro uses one-time passes with manual renewal; activation and recovery use codes instead of an email account.
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section
+          className="mx-auto mb-4 flex w-full max-w-7xl flex-col items-start justify-between gap-5 rounded-2xl border p-5 sm:flex-row sm:items-center sm:p-7"
+          style={{
+            backgroundImage:
+              'linear-gradient(110deg, rgba(33, 150, 243, 0.1), rgba(134, 3, 156, 0.1))',
+            borderColor: 'rgba(158, 202, 255, 0.18)',
+          }}
+        >
+          <div>
+            <h2
+              className="text-xl font-semibold"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Curious about the app?
+            </h2>
+            <p
+              className="mt-1 text-sm"
+              style={{ color: 'var(--color-on-surface-variant)' }}
+            >
+              Try the on-device workflow or read how Cloud Pro handles audio.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to="/download"
+              className="rounded-full px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)]"
+              style={{
+                backgroundImage: 'linear-gradient(105deg, #006db5, #650879)',
+                color: '#ffffff',
+              }}
+            >
+              Download Captionary
+            </Link>
+            <Link
+              to="/terms"
+              className="rounded-full border px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)]"
+              style={{
+                borderColor: 'rgba(191, 199, 212, 0.24)',
+                color: 'var(--color-on-surface)',
+              }}
+            >
+              Privacy details
+            </Link>
           </div>
         </section>
       </div>

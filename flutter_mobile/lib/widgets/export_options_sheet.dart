@@ -61,7 +61,7 @@ class ExportOptionsSheet extends ConsumerStatefulWidget {
 
 class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
   int _selectedResolution = 720;
-  bool _removeWatermark = false;
+  bool _includeWatermark = true;
   int _selectedBitrateKbps = 8000; // Balanced default
   late final TextEditingController _fileNameController;
 
@@ -95,6 +95,9 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
   @override
   void initState() {
     super.initState();
+    final isPro = ref.read(subscriptionProvider).isPro;
+    _selectedResolution = isPro ? 1080 : 720;
+    _includeWatermark = !isPro;
     _fileNameController = TextEditingController(
       text: widget.defaultFileName?.trim().isNotEmpty == true
           ? widget.defaultFileName!.trim()
@@ -281,7 +284,7 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
                   child: _buildResolutionChip(
                     context,
                     title: '4K UHD',
-                    subtitle: 'Creator Pro',
+                    subtitle: 'Pro · source permitting',
                     resolution: 2160,
                     isSelected: _selectedResolution == 2160,
                     isLocked: !isPro,
@@ -298,6 +301,16 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
                   ),
                 ),
               ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Pro exports can go up to 4K when the source supports it. '
+                'Lower-resolution video is not upscaled.',
+                style: AppTypography.captionCode.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
             ),
             const SizedBox(height: 24),
 
@@ -358,7 +371,9 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
                         const SizedBox(height: 2),
                         Text(
                           isPro
-                              ? 'Toggle to remove watermark'
+                              ? _includeWatermark
+                                    ? 'Watermark included in export'
+                                    : 'Export without watermark'
                               : 'Included on Free plan',
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: AppColors.onSurfaceVariant),
@@ -407,10 +422,10 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
                     ),
                   ] else ...[
                     Switch(
-                      value: !_removeWatermark,
+                      value: _includeWatermark,
                       activeThumbColor: AppColors.primary,
                       onChanged: (val) {
-                        setState(() => _removeWatermark = !val);
+                        setState(() => _includeWatermark = val);
                       },
                     ),
                   ],
@@ -548,7 +563,7 @@ class _ExportOptionsSheetState extends ConsumerState<ExportOptionsSheet> {
               icon: Symbols.local_fire_department,
               onTap: () {
                 Navigator.of(context).pop();
-                final includeWatermark = isPro ? !_removeWatermark : true;
+                final includeWatermark = isPro ? _includeWatermark : true;
                 final resolution = isPro ? _selectedResolution : 720;
                 widget.onConfirmExport(
                   includeWatermark: includeWatermark,
