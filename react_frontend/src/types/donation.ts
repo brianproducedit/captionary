@@ -100,15 +100,15 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
   },
   {
     id: 'paynow',
-    name: 'Paynow hosted page',
-    subtitle: 'Zimbabwe • hosted checkout only',
+    name: 'Payonify / Mobile Money',
+    subtitle: 'Zimbabwe • EcoCash, InnBucks & Cards',
     badge: 'Hosted URL',
     badgeBg: 'rgba(66, 165, 71, 0.2)',
     badgeColor: 'var(--color-tertiary)',
     accentColor: 'var(--color-tertiary)',
     icon: 'payments',
     description:
-      'Uses a public Paynow-hosted checkout URL if one is configured. No Integration ID or key in this app.',
+      'Uses a public hosted checkout URL if one is configured. No API keys in this app.',
     features: ['Hosted page only', 'Disabled until a public URL exists'],
   },
   {

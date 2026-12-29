@@ -1,10 +1,31 @@
+import 'dart:convert';
+
+import 'package:captionary/data/services/entitlement_service.dart';
+import 'package:captionary/providers/engagement_provider.dart';
+import 'package:captionary/providers/subscription_provider.dart';
+import 'package:captionary/providers/url_open_provider.dart';
+import 'package:captionary/screens/upgrade_pro_screen.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:captionary/providers/engagement_provider.dart';
-import 'package:captionary/screens/upgrade_pro_screen.dart';
-import 'package:captionary/widgets/pro_teaser_sheet.dart';
+
+class _StubAdapter implements HttpClientAdapter {
+  _StubAdapter(this.handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) => handler(options);
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,10 +38,29 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  Widget buildTestableWidget() {
+  Widget buildTestableWidget({
+    Uri? Function(Uri)? onOpenUrl,
+    EntitlementService? entitlementService,
+    bool? isPlayDistributionOverride,
+    String? initialSyncCode,
+  }) {
     return ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      child: const MaterialApp(home: UpgradeProScreen()),
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        if (onOpenUrl != null)
+          urlOpenHandlerProvider.overrideWithValue((uri) async {
+            onOpenUrl(uri);
+            return true;
+          }),
+        if (entitlementService != null)
+          entitlementServiceProvider.overrideWithValue(entitlementService),
+      ],
+      child: MaterialApp(
+        home: UpgradeProScreen(
+          isPlayDistributionOverride: isPlayDistributionOverride,
+          initialSyncCode: initialSyncCode,
+        ),
+      ),
     );
   }
 
@@ -37,21 +77,15 @@ void main() {
     await tester.pumpWidget(buildTestableWidget());
     await tester.pumpAndSettle();
 
-    // Verify header and title
     expect(find.text('Supercharge Your Videos'), findsOneWidget);
     expect(find.text('Choose Your Plan'), findsOneWidget);
-
-    // Verify 3 tiers
     expect(find.text('Creator Pro'), findsOneWidget);
     expect(find.text('\$7.99'), findsOneWidget);
-
     expect(find.text('24-Hour Pass'), findsOneWidget);
     expect(find.text('\$0.99'), findsOneWidget);
-
     expect(find.text('Free Beta'), findsOneWidget);
     expect(find.text('\$0'), findsOneWidget);
 
-    // Scroll down to reveal Device ID card in ListView
     await tester.scrollUntilVisible(
       find.text('test-uuid-1234-5678-90ab'),
       200,
@@ -59,32 +93,97 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Verify Device ID display
     expect(find.text('test-uuid-1234-5678-90ab'), findsOneWidget);
   });
 
-  testWidgets('Tapping Unlock Creator Pro opens ProTeaserSheet', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  testWidgets(
+    'Direct channel Unlock Creator Pro opens external upgrade portal with deviceId',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-    await tester.pumpWidget(buildTestableWidget());
-    await tester.pumpAndSettle();
+      Uri? openedUri;
+      await tester.pumpWidget(
+        buildTestableWidget(
+          isPlayDistributionOverride: false,
+          onOpenUrl: (uri) => openedUri = uri,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Tap Creator Pro action button
-    final ctaButton = find.text('Unlock Creator Pro (Coming Soon)');
-    expect(ctaButton, findsOneWidget);
+      await tester.tap(find.text('Unlock Creator Pro'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(ctaButton);
-    await tester.pumpAndSettle();
+      expect(openedUri?.toString(), contains('/upgrade'));
+      expect(openedUri?.queryParameters['tier'], 'creatorPro');
+      expect(
+        openedUri?.queryParameters['deviceId'],
+        'test-uuid-1234-5678-90ab',
+      );
+    },
+  );
 
-    // Verify teaser modal is opened
-    expect(find.byType(ProTeaserSheet), findsOneWidget);
-    expect(find.text('PREMIUM UNLOCKS COMING SOON'), findsOneWidget);
-  });
+  testWidgets(
+    'Play channel hides external checkout link and activates via Sync Code dialog',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      Uri? openedUri;
+      final dio = Dio(BaseOptions(validateStatus: (_) => true));
+      dio.httpClientAdapter = _StubAdapter((_) async {
+        return ResponseBody.fromString(
+          jsonEncode({
+            'ok': true,
+            'entitlement': {
+              'v': 1,
+              'entitlementId': 'ent_play_1',
+              'deviceId': 'test-uuid-1234-5678-90ab',
+              'tier': 'creatorPro',
+              'issuedAt': 1700000000000,
+            },
+            'token': 'signed.token',
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+      final mockService = EntitlementService(
+        dio: dio,
+        apiBaseUrl: 'https://api.captionary.co.zw',
+      );
+
+      await tester.pumpWidget(
+        buildTestableWidget(
+          isPlayDistributionOverride: true,
+          onOpenUrl: (uri) => openedUri = uri,
+          entitlementService: mockService,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unlock Creator Pro'), findsNothing);
+      await tester.tap(find.text('Activate with Sync Code'));
+      await tester.pumpAndSettle();
+
+      expect(openedUri, isNull);
+      expect(find.text('Enter Sync Code'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'CAP-TEST-1234');
+      await tester.tap(find.text('Activate').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Active Plan'), findsOneWidget);
+    },
+  );
 }

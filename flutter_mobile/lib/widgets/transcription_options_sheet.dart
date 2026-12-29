@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../data/models/language_pack.dart';
+import '../data/services/cloud_whisper_transcription_service.dart';
 import '../data/services/system_memory_service.dart';
+import '../providers/subscription_provider.dart';
 import '../providers/transcription_cache_provider.dart';
 import '../theme/app_colors.dart';
 import 'ghost_pill_button.dart';
 import 'glass_card.dart';
 import 'gradient_pill_button.dart';
+import 'pro_teaser_sheet.dart';
 
 class TranscriptionConfig {
   final String languageCode;
@@ -671,12 +674,38 @@ class _TranscriptionOptionsSheetState
                       groupValue: _modelQuality,
                       onChanged: (String? val) {
                         if (val != null) {
-                          setState(() => _modelQuality = val);
-                          _checkModelStatus();
+                          if (val ==
+                                  CloudWhisperTranscriptionService
+                                      .cloudModelQuality &&
+                              !ref.read(subscriptionProvider).isPro) {
+                            ProTeaserSheet.show(
+                              context,
+                              featureTriggered: 'Cloud AI Transcription',
+                            );
+                            return;
+                          }
+                          setState(() {
+                            _modelQuality = val;
+                            if (val ==
+                                CloudWhisperTranscriptionService
+                                    .cloudModelQuality) {
+                              _isCheckingModel = false;
+                              _isModelInstalled = true;
+                            }
+                          });
+                          if (val !=
+                              CloudWhisperTranscriptionService
+                                  .cloudModelQuality) {
+                            _checkModelStatus();
+                          }
                         }
                       },
                       child: Column(
                         children: [
+                          _buildCloudAiTile(
+                            isPro: ref.watch(subscriptionProvider).isPro,
+                          ),
+                          const Divider(height: 1, indent: 12, endIndent: 12),
                           for (int i = 0; i < _modelTiers.length; i++) ...[
                             if (i > 0)
                               const Divider(
@@ -717,11 +746,15 @@ class _TranscriptionOptionsSheetState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _isCheckingModel
-                                    ? 'Checking model availability...'
-                                    : (_isModelInstalled
-                                          ? 'Model Ready in Storage'
-                                          : 'Download Required (${_formatSize(_modelSizeBytes)})'),
+                                _modelQuality ==
+                                        CloudWhisperTranscriptionService
+                                            .cloudModelQuality
+                                    ? 'Cloud AI Ready (Whisper Large v3 Turbo)'
+                                    : (_isCheckingModel
+                                          ? 'Checking model availability...'
+                                          : (_isModelInstalled
+                                                ? 'Model Ready in Storage'
+                                                : 'Download Required (${_formatSize(_modelSizeBytes)})')),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 12,
@@ -729,9 +762,13 @@ class _TranscriptionOptionsSheetState
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                _isModelInstalled
-                                    ? 'Saved in persistent storage. Will not be deleted on app uninstall.'
-                                    : 'Download once. Preserved across app updates and uninstalls.',
+                                _modelQuality ==
+                                        CloudWhisperTranscriptionService
+                                            .cloudModelQuality
+                                    ? 'Fast cloud transcription with compressed audio. Zero cloud video storage.'
+                                    : (_isModelInstalled
+                                          ? 'Saved in persistent storage. Will not be deleted on app uninstall.'
+                                          : 'Download once. Preserved across app updates and uninstalls.'),
                                 style: const TextStyle(
                                   fontSize: 10,
                                   color: AppColors.onSurfaceVariant,
@@ -771,6 +808,46 @@ class _TranscriptionOptionsSheetState
             onTap: () => Navigator.of(context).pop(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCloudAiTile({required bool isPro}) {
+    return RadioListTile<String>(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+      value: CloudWhisperTranscriptionService.cloudModelQuality,
+      activeColor: AppColors.primary,
+      title: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Cloud AI (Large v3 Turbo)',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: isPro
+                  ? AppColors.tertiary.withValues(alpha: 0.2)
+                  : AppColors.primary.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              isPro ? 'PRO ACTIVE' : 'PRO',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                color: isPro ? AppColors.tertiary : AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+      subtitle: const Text(
+        'Fastest, highest accuracy · No local model download',
+        style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
       ),
     );
   }

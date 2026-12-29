@@ -4,6 +4,8 @@
 const env = import.meta.env;
 
 export const publicConfig = {
+  apiBaseUrl: env.VITE_API_BASE_URL || 'https://api.captionary.co.zw',
+  upgradeWebUrl: env.VITE_UPGRADE_WEB_URL || 'https://captionary.co.zw/upgrade',
   donateWebUrl: env.VITE_DONATE_WEB_URL || 'https://captionary.co.zw/donate',
   /** Set to a public Ko-fi page when one exists. Empty = rail disabled. */
   kofiUrl: env.VITE_DONATE_KOFI_URL || '',

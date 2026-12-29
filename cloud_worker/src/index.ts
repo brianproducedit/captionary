@@ -8,6 +8,7 @@ import {
   handleCreateCheckout,
   handlePayonifyWebhook,
 } from './payonify';
+import { handleCloudTranscribe } from './transcribe';
 import type { Env } from './types';
 
 export default {
@@ -61,6 +62,13 @@ export default {
           return errorResponse(request, 'Method not allowed.', 405);
         }
         return await handlePayonifyWebhook(request, env);
+      }
+
+      if (path === '/api/transcribe') {
+        if (request.method !== 'POST') {
+          return errorResponse(request, 'Method not allowed.', 405);
+        }
+        return await handleCloudTranscribe(request, env);
       }
 
       return errorResponse(request, 'Not found.', 404, 'NOT_FOUND');

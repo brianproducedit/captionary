@@ -9,9 +9,11 @@ import '../data/mock/mock_transcription_service.dart';
 import '../data/services/audio_extraction_service.dart';
 import '../data/services/audio_preprocessor.dart';
 import '../data/services/caption_pipeline.dart';
+import '../data/services/cloud_whisper_transcription_service.dart';
 import '../data/services/transcription_service.dart';
 import 'backend_mode_provider.dart';
 import 'language_provider.dart';
+import 'subscription_provider.dart';
 import 'subtitle_provider.dart';
 import 'transcription_cache_provider.dart';
 import '../data/models/cached_transcription.dart';
@@ -58,6 +60,16 @@ final transcriptionServiceProvider = Provider<TranscriptionService>((ref) {
     case BackendMode.real:
       return WhisperTranscriptionService();
   }
+});
+
+final cloudTranscriptionServiceProvider = Provider<TranscriptionService>((ref) {
+  final mode = ref.watch(backendModeProvider);
+  if (mode == BackendMode.mock) {
+    return MockTranscriptionService();
+  }
+  return CloudWhisperTranscriptionService(
+    readEntitlementToken: () => ref.read(subscriptionProvider).entitlementToken,
+  );
 });
 
 final audioExtractionServiceProvider = Provider<AudioExtractionService>((ref) {
@@ -152,6 +164,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
       audioExtractionService: ref.read(audioExtractionServiceProvider),
       languagePackService: ref.read(languageServiceProvider),
       transcriptionService: ref.read(transcriptionServiceProvider),
+      cloudTranscriptionService: ref.read(cloudTranscriptionServiceProvider),
       onStateChange: (pipelineState) {
         switch (pipelineState.status) {
           case CaptionPipelineStatus.idle:

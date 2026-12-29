@@ -20,6 +20,7 @@ final captionPipelineServiceProvider = Provider<CaptionPipeline>((ref) {
     audioExtractionService: audioService,
     languagePackService: languageService,
     transcriptionService: transcriptionService,
+    cloudTranscriptionService: ref.watch(cloudTranscriptionServiceProvider),
     systemMemoryService: memoryService,
   );
 
@@ -54,6 +55,7 @@ class CaptionPipelineNotifier extends Notifier<CaptionPipelineState> {
       audioExtractionService: ref.read(audioExtractionServiceProvider),
       languagePackService: ref.read(languageServiceProvider),
       transcriptionService: ref.read(transcriptionServiceProvider),
+      cloudTranscriptionService: ref.read(cloudTranscriptionServiceProvider),
       systemMemoryService: ref.read(systemMemoryServiceProvider),
       onStateChange: (newState) {
         state = newState;

@@ -1,4 +1,8 @@
 class AppConstants {
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://api.captionary.co.zw',
+  );
   static const String r2BaseUrl = String.fromEnvironment(
     'R2_BASE_URL',
     defaultValue: 'https://models.captionary.co.zw',
@@ -7,6 +11,23 @@ class AppConstants {
     'MANIFEST_URL',
     defaultValue: 'https://models.captionary.co.zw/manifest.json',
   );
+
+  /// Canonical upgrade portal URL. Keep in sync with
+  /// `react_frontend/src/config/public.ts` (`publicConfig.upgradeWebUrl`).
+  static const String upgradeWebUrl = String.fromEnvironment(
+    'UPGRADE_WEB_URL',
+    defaultValue: 'https://captionary.co.zw/upgrade',
+  );
+
+  /// Distribution channel (`direct` | `play`). When `play`, external web
+  /// upgrade links are hidden to comply with Google Play billing policies.
+  static const String distributionChannel = String.fromEnvironment(
+    'DISTRIBUTION_CHANNEL',
+    defaultValue: 'direct',
+  );
+
+  static bool get isPlayDistribution =>
+      distributionChannel.trim().toLowerCase() == 'play';
 
   /// Canonical donate portal URL. Keep in sync with
   /// `react_frontend/src/config/public.ts` (`publicConfig.donateWebUrl`).

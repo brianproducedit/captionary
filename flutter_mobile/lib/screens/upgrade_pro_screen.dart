@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../core/constants/app_constants.dart';
 import '../providers/subscription_provider.dart';
+import '../providers/url_open_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
 import '../theme/app_shadows.dart';
@@ -14,13 +16,156 @@ import '../widgets/app_header.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/ghost_pill_button.dart';
 import '../widgets/gradient_pill_button.dart';
-import '../widgets/pro_teaser_sheet.dart';
 
-class UpgradeProScreen extends ConsumerWidget {
-  const UpgradeProScreen({super.key});
+class UpgradeProScreen extends ConsumerStatefulWidget {
+  const UpgradeProScreen({
+    super.key,
+    this.initialSyncCode,
+    this.isPlayDistributionOverride,
+  });
+
+  final String? initialSyncCode;
+  final bool? isPlayDistributionOverride;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UpgradeProScreen> createState() => _UpgradeProScreenState();
+}
+
+class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
+  late final TextEditingController _syncCodeController;
+  bool _isActivating = false;
+  bool _isRestoring = false;
+
+  bool get _isPlayChannel =>
+      widget.isPlayDistributionOverride ?? AppConstants.isPlayDistribution;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncCodeController = TextEditingController(
+      text: widget.initialSyncCode?.trim().toUpperCase() ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _syncCodeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openWebCheckout(String tier, String deviceId) async {
+    final uri = Uri.parse(AppConstants.upgradeWebUrl).replace(
+      queryParameters: {
+        'tier': tier,
+        if (deviceId.isNotEmpty) 'deviceId': deviceId,
+      },
+    );
+    final opened = await ref.read(urlOpenHandlerProvider)(uri);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open upgrade portal in browser.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _activateSyncCode([String? overrideCode]) async {
+    final code = (overrideCode ?? _syncCodeController.text).trim();
+    if (code.isEmpty || _isActivating) return;
+
+    setState(() => _isActivating = true);
+    try {
+      final result = await ref
+          .read(subscriptionProvider.notifier)
+          .activateSyncCode(code);
+      if (!mounted) return;
+      _syncCodeController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${result.tier.displayName} activated on this device!'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _isActivating = false);
+    }
+  }
+
+  Future<void> _restorePurchase() async {
+    if (_isRestoring) return;
+    setState(() => _isRestoring = true);
+    try {
+      final restored = await ref
+          .read(subscriptionProvider.notifier)
+          .restoreFromServer();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            restored
+                ? 'Active Pro entitlement restored for this device.'
+                : 'No active Pro purchase found for this Device ID.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _isRestoring = false);
+    }
+  }
+
+  Future<void> _showSyncCodeDialog() async {
+    var draft = _syncCodeController.text;
+    final submitted = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceContainerLow,
+        title: const Text(
+          'Enter Sync Code',
+          style: TextStyle(color: AppColors.allWhite),
+        ),
+        content: TextFormField(
+          initialValue: draft,
+          onChanged: (value) => draft = value,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(color: AppColors.allWhite),
+          decoration: const InputDecoration(
+            hintText: 'CAP-XXXX-XXXX',
+            hintStyle: TextStyle(color: AppColors.onSurfaceVariant),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.onSurfaceVariant),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(draft),
+            child: const Text(
+              'Activate',
+              style: TextStyle(color: AppColors.primary),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (submitted != null && submitted.trim().isNotEmpty) {
+      await _activateSyncCode(submitted);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sub = ref.watch(subscriptionProvider);
 
     return Scaffold(
@@ -220,14 +365,15 @@ class UpgradeProScreen extends ConsumerWidget {
           GradientPillButton(
             label: isCurrent
                 ? 'Active Plan'
-                : 'Unlock Creator Pro (Coming Soon)',
+                : _isPlayChannel
+                ? 'Activate with Sync Code'
+                : 'Unlock Creator Pro',
             icon: Symbols.diamond,
-            onTap: () {
-              ProTeaserSheet.show(
-                context,
-                featureTriggered: 'Creator Pro Lifetime Pass',
-              );
-            },
+            onTap: isCurrent
+                ? () {}
+                : _isPlayChannel
+                ? _showSyncCodeDialog
+                : () => _openWebCheckout('creatorPro', sub.deviceId),
             isFullWidth: true,
           ),
         ],
@@ -299,14 +445,17 @@ class UpgradeProScreen extends ConsumerWidget {
           _buildCheckFeature('Mobile money activation'),
           const SizedBox(height: 20),
           GhostPillButton(
-            label: isCurrent ? 'Pass Active' : 'Get 24-Hour Pass (Coming Soon)',
+            label: isCurrent
+                ? 'Pass Active'
+                : _isPlayChannel
+                ? 'Activate Pass with Sync Code'
+                : 'Get 24-Hour Pass',
             icon: Symbols.timer,
-            onTap: () {
-              ProTeaserSheet.show(
-                context,
-                featureTriggered: '24-Hour Creator Pass',
-              );
-            },
+            onTap: isCurrent
+                ? () {}
+                : _isPlayChannel
+                ? _showSyncCodeDialog
+                : () => _openWebCheckout('pass24h', sub.deviceId),
             isFullWidth: true,
           ),
         ],
@@ -474,6 +623,63 @@ class UpgradeProScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          Text(
+            'Have a Sync Code?',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: AppColors.allWhite,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _syncCodeController,
+                  textCapitalization: TextCapitalization.characters,
+                  style: AppTypography.captionCode.copyWith(
+                    color: AppColors.allWhite,
+                    fontSize: 13,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'CAP-XXXX-XXXX',
+                    hintStyle: const TextStyle(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: AppColors.surfaceContainerHighest,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              ElevatedButton(
+                onPressed: _isActivating ? null : () => _activateSyncCode(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryContainer,
+                  foregroundColor: AppColors.onPrimaryContainer,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(_isActivating ? '...' : 'Activate'),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -488,37 +694,13 @@ class UpgradeProScreen extends ConsumerWidget {
           color: AppColors.onSurfaceVariant,
         ),
         label: Text(
-          'Restore Purchase',
+          _isRestoring ? 'Checking server...' : 'Restore Purchase',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: AppColors.onSurfaceVariant,
             decoration: TextDecoration.underline,
           ),
         ),
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              backgroundColor: AppColors.surfaceContainerLow,
-              title: const Text(
-                'Restore Purchase',
-                style: TextStyle(color: AppColors.allWhite),
-              ),
-              content: const Text(
-                'Purchase restore will be available once checkout goes live.',
-                style: TextStyle(color: AppColors.onSurfaceVariant),
-              ),
-              actions: [
-                TextButton(
-                  child: const Text(
-                    'Close',
-                    style: TextStyle(color: AppColors.primary),
-                  ),
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ],
-            ),
-          );
-        },
+        onPressed: _isRestoring ? null : _restorePurchase,
       ),
     );
   }

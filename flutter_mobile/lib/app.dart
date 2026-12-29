@@ -125,12 +125,24 @@ class _CaptionaryAppState extends ConsumerState<CaptionaryApp> {
         GoRoute(
           path: '/pro',
           pageBuilder: (context, state) => CustomTransitionPage(
-            child: const UpgradeProScreen(),
+            child: UpgradeProScreen(
+              initialSyncCode: state.uri.queryParameters['code'],
+            ),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   return FadeTransition(opacity: animation, child: child);
                 },
           ),
+        ),
+        GoRoute(
+          path: '/activate',
+          redirect: (context, state) {
+            final code = state.uri.queryParameters['code'];
+            if (code != null && code.isNotEmpty) {
+              return '/pro?code=${Uri.encodeComponent(code)}';
+            }
+            return '/pro';
+          },
         ),
         GoRoute(
           path: '/donate',

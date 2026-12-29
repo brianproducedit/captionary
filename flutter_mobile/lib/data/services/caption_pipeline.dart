@@ -11,6 +11,7 @@ import '../models/download_progress.dart';
 import '../models/language_pack.dart';
 import '../models/subtitle_segment.dart';
 import 'audio_extraction_service.dart';
+import 'cloud_whisper_transcription_service.dart';
 import 'language_pack_service.dart';
 import 'r2_language_pack_service.dart';
 import 'system_memory_service.dart';
@@ -122,6 +123,7 @@ class CaptionPipeline {
   final AudioExtractionService audioExtractionService;
   final LanguagePackService languagePackService;
   final TranscriptionService transcriptionService;
+  final TranscriptionService? cloudTranscriptionService;
   final void Function(CaptionPipelineState state)? onStateChange;
 
   /// Concurrency lock: guarantees strictly one run per mediaId.
@@ -148,6 +150,7 @@ class CaptionPipeline {
     required this.audioExtractionService,
     required this.languagePackService,
     required this.transcriptionService,
+    this.cloudTranscriptionService,
     this.systemMemoryService,
     this.onStateChange,
   });
@@ -172,13 +175,17 @@ class CaptionPipeline {
     _isCancelled = true;
     audioExtractionService.cancel();
     _downloadSub?.cancel();
-    final ts = transcriptionService;
-    if (ts is WhisperTranscriptionService) {
-      ts.cancel();
-    } else {
-      try {
-        (ts as dynamic).cancel();
-      } catch (_) {}
+    for (final ts in [transcriptionService, cloudTranscriptionService]) {
+      if (ts == null) continue;
+      if (ts is WhisperTranscriptionService) {
+        ts.cancel();
+      } else if (ts is CloudWhisperTranscriptionService) {
+        ts.cancel();
+      } else {
+        try {
+          (ts as dynamic).cancel();
+        } catch (_) {}
+      }
     }
     _transcriptionSub?.cancel();
     if (_downloadCompleter != null && !_downloadCompleter!.isCompleted) {
@@ -330,211 +337,276 @@ class CaptionPipeline {
         ),
       );
 
-      // 4. Checking Model
-      _emit(
-        _state.copyWith(
-          status: CaptionPipelineStatus.checkingModel,
-          progress: 0.45,
-          currentAction: 'Checking model availability...',
-        ),
-      );
+      final bool useCloudAi =
+          preferredModelQuality?.toLowerCase() ==
+          CloudWhisperTranscriptionService.cloudModelQuality;
 
-      final availableLangs = await languagePackService.getAvailableLanguages();
-      LanguagePack? targetPack;
+      String modelPathToUse = 'cloud';
+      TranscriptionService activeTranscriptionService = transcriptionService;
 
-      final bool requiresMultilingual = isAutoDetect || whisperLangCode != 'en';
-
-      if (preferredModelQuality != null) {
-        final q = preferredModelQuality.toLowerCase();
-        try {
-          if (requiresMultilingual) {
-            targetPack = availableLangs.firstWhere(
-              (p) =>
-                  !p.modelFile.contains('.en') &&
-                  (p.code == whisperLangCode ||
-                      isAutoDetect ||
-                      p.code == 'en') &&
-                  p.modelFile.toLowerCase().contains(q),
-            );
-          } else {
-            targetPack = availableLangs.firstWhere(
-              (p) => p.code == 'en' && p.modelFile.toLowerCase().contains(q),
-            );
-          }
-        } catch (_) {}
-      }
-
-      if (targetPack == null) {
-        if (requiresMultilingual) {
-          targetPack = availableLangs.firstWhere(
-            (p) => !p.modelFile.contains('.en') && p.code == whisperLangCode,
-            orElse: () => availableLangs.firstWhere(
-              (p) => !p.modelFile.contains('.en'),
-              orElse: () => availableLangs.first,
-            ),
-          );
-        } else {
-          targetPack = availableLangs.firstWhere(
-            (p) => p.code == whisperLangCode,
-            orElse: () => availableLangs.firstWhere(
-              (p) => p.code == 'en',
-              orElse: () => availableLangs.first,
-            ),
-          );
+      if (useCloudAi) {
+        if (cloudTranscriptionService == null) {
+          throw StateError('Cloud AI transcription service is not configured.');
         }
-      }
-
-      // Memory threshold safety guard with RAM delegation before model download / load
-      final memService = systemMemoryService ?? const SystemMemoryService();
-      final memInfo = await memService.getMemoryInfo();
-      if (!memService.canSafelyRunModel(
-        modelNameOrPath: targetPack.modelFile,
-        memoryInfo: memInfo,
-      )) {
-        if (!memService.canRunModelWithDelegation(
-          modelNameOrPath: targetPack.modelFile,
-          memoryInfo: memInfo,
-        )) {
-          final availMb = (memInfo.availableRamBytes / (1024 * 1024)).round();
-          _emit(
-            _state.copyWith(
-              status: CaptionPipelineStatus.error,
-              errorMessage:
-                  'Device memory too low (< ${availMb}MB available). Please close background apps before transcribing.',
-              currentAction: 'Memory check failed',
-            ),
-          );
-          return [];
-        } else {
-          _emit(
-            _state.copyWith(
-              currentAction:
-                  'RAM Delegation active: optimizing memory for ${targetPack.name}...',
-            ),
-          );
-        }
-      }
-
-      bool isModelInstalled = false;
-      if (targetPack.status == LanguagePackStatus.installed ||
-          targetPack.status == LanguagePackStatus.bundled) {
-        final pathToCheck = targetPack.localPath ?? targetPack.modelFile;
-        final file = File(pathToCheck);
-        if (await file.exists()) {
-          final fileLen = await file.length();
-          final bool sizeMatches = targetPack.sizeBytes > 1000
-              ? fileLen == targetPack.sizeBytes
-              : fileLen > 0;
-          if (sizeMatches) {
-            isModelInstalled = true;
-          } else {
-            // Delete corrupt / partial model to avoid native SIGSEGV
-            try {
-              await file.delete();
-            } catch (_) {}
-          }
-        }
-      }
-
-      // 5. Downloading Model (if not installed)
-      if (!isModelInstalled) {
+        activeTranscriptionService = cloudTranscriptionService!;
         _emit(
           _state.copyWith(
-            status: CaptionPipelineStatus.downloadingModel,
-            progress: 0.50,
-            currentAction: 'Downloading language model (${targetPack.code})...',
+            status: CaptionPipelineStatus.checkingModel,
+            progress: 0.55,
+            currentAction: 'Connecting to Cloud AI (Whisper Large v3 Turbo)...',
+          ),
+        );
+      } else {
+        // 4. Checking Model
+        _emit(
+          _state.copyWith(
+            status: CaptionPipelineStatus.checkingModel,
+            progress: 0.45,
+            currentAction: 'Checking model availability...',
           ),
         );
 
-        final downloadTarget = targetPack.modelFile.isNotEmpty
-            ? p
-                  .basenameWithoutExtension(targetPack.modelFile)
-                  .replaceFirst('ggml-', '')
-            : targetPack.code;
-        final downloadStream = languagePackService.downloadLanguagePack(
-          downloadTarget,
-        );
-        final downloadCompleter = Completer<void>();
-        _downloadCompleter = downloadCompleter;
+        final availableLangs = await languagePackService
+            .getAvailableLanguages();
+        LanguagePack? targetPack;
 
-        _downloadSub = downloadStream.listen(
-          (progress) {
-            if (_isCancelled) {
-              _downloadSub?.cancel();
-              if (!downloadCompleter.isCompleted) {
-                downloadCompleter.complete();
-              }
-              return;
+        final bool requiresMultilingual =
+            isAutoDetect || whisperLangCode != 'en';
+
+        if (preferredModelQuality != null) {
+          final q = preferredModelQuality.toLowerCase();
+          try {
+            if (requiresMultilingual) {
+              targetPack = availableLangs.firstWhere(
+                (p) =>
+                    !p.modelFile.contains('.en') &&
+                    (p.code == whisperLangCode ||
+                        isAutoDetect ||
+                        p.code == 'en') &&
+                    p.modelFile.toLowerCase().contains(q),
+              );
+            } else {
+              targetPack = availableLangs.firstWhere(
+                (p) => p.code == 'en' && p.modelFile.toLowerCase().contains(q),
+              );
             }
+          } catch (_) {}
+        }
 
-            final pct = progress.totalBytes > 0
-                ? progress.downloadedBytes / progress.totalBytes
-                : 0.0;
-            final overallProgress = 0.50 + (pct * 0.20); // 0.50 -> 0.70
-
-            _emit(
-              _state.copyWith(
-                status: CaptionPipelineStatus.downloadingModel,
-                progress: overallProgress,
-                downloadProgress: progress,
-                currentAction: progress.state == DownloadState.verifying
-                    ? 'Verifying model checksum...'
-                    : 'Downloading model (${(pct * 100).toStringAsFixed(0)}%)...',
+        if (targetPack == null) {
+          if (requiresMultilingual) {
+            targetPack = availableLangs.firstWhere(
+              (p) => !p.modelFile.contains('.en') && p.code == whisperLangCode,
+              orElse: () => availableLangs.firstWhere(
+                (p) => !p.modelFile.contains('.en'),
+                orElse: () => availableLangs.first,
               ),
             );
+          } else {
+            targetPack = availableLangs.firstWhere(
+              (p) => p.code == whisperLangCode,
+              orElse: () => availableLangs.firstWhere(
+                (p) => p.code == 'en',
+                orElse: () => availableLangs.first,
+              ),
+            );
+          }
+        }
 
-            if (progress.state == DownloadState.complete) {
+        // Memory threshold safety guard with RAM delegation before model download / load
+        final memService = systemMemoryService ?? const SystemMemoryService();
+        final memInfo = await memService.getMemoryInfo();
+        if (!memService.canSafelyRunModel(
+          modelNameOrPath: targetPack.modelFile,
+          memoryInfo: memInfo,
+        )) {
+          if (!memService.canRunModelWithDelegation(
+            modelNameOrPath: targetPack.modelFile,
+            memoryInfo: memInfo,
+          )) {
+            final availMb = (memInfo.availableRamBytes / (1024 * 1024)).round();
+            _emit(
+              _state.copyWith(
+                status: CaptionPipelineStatus.error,
+                errorMessage:
+                    'Device memory too low (< ${availMb}MB available). Please close background apps before transcribing.',
+                currentAction: 'Memory check failed',
+              ),
+            );
+            return [];
+          } else {
+            _emit(
+              _state.copyWith(
+                currentAction:
+                    'RAM Delegation active: optimizing memory for ${targetPack.name}...',
+              ),
+            );
+          }
+        }
+
+        bool isModelInstalled = false;
+        if (targetPack.status == LanguagePackStatus.installed ||
+            targetPack.status == LanguagePackStatus.bundled) {
+          final pathToCheck = targetPack.localPath ?? targetPack.modelFile;
+          final file = File(pathToCheck);
+          if (await file.exists()) {
+            final fileLen = await file.length();
+            final bool sizeMatches = targetPack.sizeBytes > 1000
+                ? fileLen == targetPack.sizeBytes
+                : fileLen > 0;
+            if (sizeMatches) {
+              isModelInstalled = true;
+            } else {
+              // Delete corrupt / partial model to avoid native SIGSEGV
+              try {
+                await file.delete();
+              } catch (_) {}
+            }
+          }
+        }
+
+        // 5. Downloading Model (if not installed)
+        if (!isModelInstalled) {
+          _emit(
+            _state.copyWith(
+              status: CaptionPipelineStatus.downloadingModel,
+              progress: 0.50,
+              currentAction:
+                  'Downloading language model (${targetPack.code})...',
+            ),
+          );
+
+          final downloadTarget = targetPack.modelFile.isNotEmpty
+              ? p
+                    .basenameWithoutExtension(targetPack.modelFile)
+                    .replaceFirst('ggml-', '')
+              : targetPack.code;
+          final downloadStream = languagePackService.downloadLanguagePack(
+            downloadTarget,
+          );
+          final downloadCompleter = Completer<void>();
+          _downloadCompleter = downloadCompleter;
+
+          _downloadSub = downloadStream.listen(
+            (progress) {
+              if (_isCancelled) {
+                _downloadSub?.cancel();
+                if (!downloadCompleter.isCompleted) {
+                  downloadCompleter.complete();
+                }
+                return;
+              }
+
+              final pct = progress.totalBytes > 0
+                  ? progress.downloadedBytes / progress.totalBytes
+                  : 0.0;
+              final overallProgress = 0.50 + (pct * 0.20); // 0.50 -> 0.70
+
+              _emit(
+                _state.copyWith(
+                  status: CaptionPipelineStatus.downloadingModel,
+                  progress: overallProgress,
+                  downloadProgress: progress,
+                  currentAction: progress.state == DownloadState.verifying
+                      ? 'Verifying model checksum...'
+                      : 'Downloading model (${(pct * 100).toStringAsFixed(0)}%)...',
+                ),
+              );
+
+              if (progress.state == DownloadState.complete) {
+                if (!downloadCompleter.isCompleted) {
+                  downloadCompleter.complete();
+                }
+              } else if (progress.state == DownloadState.error) {
+                if (!downloadCompleter.isCompleted) {
+                  downloadCompleter.completeError(
+                    StateError(
+                      'Model download failed for ${progress.languageCode}',
+                    ),
+                  );
+                }
+              }
+            },
+            onError: (err) {
+              if (!downloadCompleter.isCompleted) {
+                downloadCompleter.completeError(err);
+              }
+            },
+            onDone: () {
               if (!downloadCompleter.isCompleted) {
                 downloadCompleter.complete();
               }
-            } else if (progress.state == DownloadState.error) {
-              if (!downloadCompleter.isCompleted) {
-                downloadCompleter.completeError(
-                  StateError(
-                    'Model download failed for ${progress.languageCode}',
-                  ),
-                );
-              }
-            }
-          },
-          onError: (err) {
-            if (!downloadCompleter.isCompleted) {
-              downloadCompleter.completeError(err);
-            }
-          },
-          onDone: () {
-            if (!downloadCompleter.isCompleted) {
-              downloadCompleter.complete();
-            }
-          },
-        );
+            },
+          );
 
-        await downloadCompleter.future;
+          await downloadCompleter.future;
+
+          if (_isCancelled) {
+            _emit(_state.copyWith(status: CaptionPipelineStatus.cancelled));
+            return [];
+          }
+
+          // Refresh pack reference after download – match on BOTH language
+          // code AND model file to avoid accidentally picking a different
+          // quality variant (e.g. tiny instead of base).
+          final refreshedLangs = await languagePackService
+              .getAvailableLanguages();
+          final savedCode = targetPack.code;
+          final savedModelFile = targetPack.modelFile;
+          targetPack = refreshedLangs.firstWhere(
+            (p) => p.code == savedCode && p.modelFile == savedModelFile,
+            orElse: () => refreshedLangs.firstWhere(
+              (p) => p.code == savedCode,
+              orElse: () => targetPack!,
+            ),
+          );
+        }
 
         if (_isCancelled) {
           _emit(_state.copyWith(status: CaptionPipelineStatus.cancelled));
           return [];
         }
 
-        // Refresh pack reference after download – match on BOTH language
-        // code AND model file to avoid accidentally picking a different
-        // quality variant (e.g. tiny instead of base).
-        final refreshedLangs = await languagePackService
-            .getAvailableLanguages();
-        final savedCode = targetPack.code;
-        final savedModelFile = targetPack.modelFile;
-        targetPack = refreshedLangs.firstWhere(
-          (p) => p.code == savedCode && p.modelFile == savedModelFile,
-          orElse: () => refreshedLangs.firstWhere(
-            (p) => p.code == savedCode,
-            orElse: () => targetPack!,
-          ),
-        );
-      }
+        modelPathToUse = targetPack.localPath ?? '';
 
-      if (_isCancelled) {
-        _emit(_state.copyWith(status: CaptionPipelineStatus.cancelled));
-        return [];
+        // Fallback 1: if localPath is empty/relative, try modelFile directly
+        // (it may already be absolute, e.g. in tests or bundled scenarios).
+        if (modelPathToUse.isEmpty || !p.isAbsolute(modelPathToUse)) {
+          if (p.isAbsolute(targetPack.modelFile)) {
+            modelPathToUse = targetPack.modelFile;
+          }
+        }
+
+        // Fallback 2: if still not absolute, resolve from R2 models directory
+        if (modelPathToUse.isEmpty || !p.isAbsolute(modelPathToUse)) {
+          if (languagePackService is R2LanguagePackService) {
+            final dir = await (languagePackService as R2LanguagePackService)
+                .modelsDirectory;
+            final resolvedFile = File(p.join(dir.path, targetPack.modelFile));
+            if (await resolvedFile.exists()) {
+              modelPathToUse = resolvedFile.path;
+            }
+          }
+        }
+
+        // Safety: verify the resolved model path is absolute and the file
+        // actually exists on disk before handing it to the native whisper
+        // library.
+        if (!p.isAbsolute(modelPathToUse)) {
+          throw StateError(
+            'Model path is not absolute after download/install: '
+            '$modelPathToUse (pack: ${targetPack.code}, '
+            'status: ${targetPack.status})',
+          );
+        }
+        final modelFile = File(modelPathToUse);
+        if (!await modelFile.exists()) {
+          throw FileSystemException(
+            'Model file missing on disk after download. '
+            'Please retry or re-download the model.',
+            modelPathToUse,
+          );
+        }
       }
 
       // 6. Transcribing Audio
@@ -542,9 +614,11 @@ class CaptionPipeline {
         _state.copyWith(
           status: CaptionPipelineStatus.transcribing,
           progress: 0.70,
-          currentAction: translateToEnglish
-              ? 'Transcribing & translating into English with Whisper...'
-              : 'Transcribing audio with Whisper...',
+          currentAction: useCloudAi
+              ? 'Transcribing with Cloud AI (Whisper Large v3 Turbo)...'
+              : (translateToEnglish
+                    ? 'Transcribing & translating into English with Whisper...'
+                    : 'Transcribing audio with Whisper...'),
         ),
       );
 
@@ -552,50 +626,7 @@ class CaptionPipeline {
       final transcriptionCompleter = Completer<List<SubtitleSegment>>();
       _transcriptionCompleter = transcriptionCompleter;
 
-      String modelPathToUse = targetPack.localPath ?? '';
-
-      // Fallback 1: if localPath is empty/relative, try modelFile directly
-      // (it may already be absolute, e.g. in tests or bundled scenarios).
-      if (modelPathToUse.isEmpty || !p.isAbsolute(modelPathToUse)) {
-        if (p.isAbsolute(targetPack.modelFile)) {
-          modelPathToUse = targetPack.modelFile;
-        }
-      }
-
-      // Fallback 2: if still not absolute, resolve from R2 models directory
-      if (modelPathToUse.isEmpty || !p.isAbsolute(modelPathToUse)) {
-        if (languagePackService is R2LanguagePackService) {
-          final dir = await (languagePackService as R2LanguagePackService)
-              .modelsDirectory;
-          final resolvedFile = File(p.join(dir.path, targetPack.modelFile));
-          if (await resolvedFile.exists()) {
-            modelPathToUse = resolvedFile.path;
-          }
-        }
-      }
-
-      // Safety: verify the resolved model path is absolute and the file
-      // actually exists on disk before handing it to the native whisper
-      // library.  A relative basename like 'ggml-base.bin' would make
-      // p.dirname() return '.' and the library would silently fall back
-      // to any model it finds – potentially a corrupt one → SIGSEGV.
-      if (!p.isAbsolute(modelPathToUse)) {
-        throw StateError(
-          'Model path is not absolute after download/install: '
-          '$modelPathToUse (pack: ${targetPack.code}, '
-          'status: ${targetPack.status})',
-        );
-      }
-      final modelFile = File(modelPathToUse);
-      if (!await modelFile.exists()) {
-        throw FileSystemException(
-          'Model file missing on disk after download. '
-          'Please retry or re-download the model.',
-          modelPathToUse,
-        );
-      }
-
-      final stream = transcriptionService.transcribeAudioStream(
+      final stream = activeTranscriptionService.transcribeAudioStream(
         audioPath: audioPath,
         languageCode: whisperLangCode,
         modelPath: modelPathToUse,

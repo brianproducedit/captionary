@@ -4,6 +4,7 @@ import { AboutProject } from './pages/AboutProject';
 import { DonatePage } from './pages/DonatePage';
 import { DownloadPage } from './pages/DownloadPage';
 import { PaymentConfirmation } from './pages/PaymentConfirmation';
+import { UpgradePage } from './pages/UpgradePage';
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
           <Route path="downloads" element={<Navigate to="/download" replace />} />
           <Route path="donate" element={<DonatePage />} />
           <Route path="support" element={<Navigate to="/donate" replace />} />
+          <Route path="upgrade" element={<UpgradePage />} />
           <Route path="about" element={<AboutProject />} />
           <Route path="payment-confirmation" element={<PaymentConfirmation />} />
         </Route>

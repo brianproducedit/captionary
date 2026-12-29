@@ -135,7 +135,7 @@ class ProTeaserSheet extends StatelessWidget {
               context,
               icon: Symbols.smartphone,
               title: 'Google Play & Sync Code Compliant',
-              subtitle: 'No account signup needed. Activate seamlessly on the web portal with EcoCash & Innbucks.',
+              subtitle: 'No account signup needed. Activate seamlessly with a Sync Code or EcoCash & InnBucks.',
             ),
             const SizedBox(height: 28),
 
