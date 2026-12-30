@@ -10,25 +10,18 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    test(
-      'Initializes with Free Beta and leaves deviceId empty without a stable platform ID',
-      () async {
-        final prefs = await SharedPreferences.getInstance();
-        final notifier = SubscriptionNotifier(
-          prefs,
-          null,
-          () async => null,
-        );
+    test('Initializes with Free Beta and leaves deviceId empty without a stable platform ID', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final notifier = SubscriptionNotifier(prefs, null, () async => null);
 
-        await Future.delayed(const Duration(milliseconds: 10));
+      await Future.delayed(const Duration(milliseconds: 10));
 
-        expect(notifier.state.tier, SubscriptionTier.free);
-        expect(notifier.state.isPro, isFalse);
-        expect(notifier.state.isWatermarkMandatory, isTrue);
-        expect(notifier.state.maxExportResolution, 720);
-        expect(notifier.state.deviceId, isEmpty);
-      },
-    );
+      expect(notifier.state.tier, SubscriptionTier.free);
+      expect(notifier.state.isPro, isFalse);
+      expect(notifier.state.isWatermarkMandatory, isTrue);
+      expect(notifier.state.maxExportResolution, 720);
+      expect(notifier.state.deviceId, isEmpty);
+    });
 
     test(
       'uses the same platform-scoped identity after app data is recreated',

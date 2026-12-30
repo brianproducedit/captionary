@@ -126,8 +126,7 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
     if (!sourceIsOnlyChunk) {
       try {
         final source = File(audioPath);
-        if (await source.exists() &&
-            audioPath.toLowerCase().endsWith('.wav')) {
+        if (await source.exists() && audioPath.toLowerCase().endsWith('.wav')) {
           await source.delete();
         }
       } catch (_) {}

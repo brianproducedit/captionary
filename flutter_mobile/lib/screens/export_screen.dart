@@ -456,10 +456,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                       label: 'Preview',
                       icon: Symbols.play_arrow,
                       onTap: () {
-                        context.push(
-                          '/player',
-                          extra: outputPath,
-                        );
+                        context.push('/player', extra: outputPath);
                       },
                       isFullWidth: true,
                     ),

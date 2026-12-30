@@ -66,12 +66,8 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
       );
       return;
     }
-    final uri = Uri.parse(AppConstants.upgradeWebUrl).replace(
-      queryParameters: {
-        'tier': tier,
-        'deviceId': deviceId,
-      },
-    );
+    final uri = Uri.parse(AppConstants.upgradeWebUrl)
+        .replace(queryParameters: {'tier': tier, 'deviceId': deviceId});
     debugPrint('[UpgradePro] Opening checkout: $uri');
     final opened = await ref.read(urlOpenHandlerProvider)(uri);
     debugPrint('[UpgradePro] Checkout launch result: $opened');
