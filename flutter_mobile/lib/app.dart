@@ -138,6 +138,11 @@ class _CaptionaryAppState extends ConsumerState<CaptionaryApp> {
           path: '/activate',
           redirect: (context, state) {
             final code = state.uri.queryParameters['code'];
+            debugPrint(
+              '[DeepLink] captionary://activate received '
+              'code=${code == null || code.isEmpty ? "(empty)" : "(present)"} '
+              'uri=${state.uri}',
+            );
             if (code != null && code.isNotEmpty) {
               return '/pro?code=${Uri.encodeComponent(code)}';
             }

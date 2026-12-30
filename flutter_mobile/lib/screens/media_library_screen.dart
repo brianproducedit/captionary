@@ -29,6 +29,9 @@ import '../widgets/transcription_options_sheet.dart';
 class MediaLibraryScreen extends ConsumerStatefulWidget {
   const MediaLibraryScreen({super.key});
 
+  /// Imports before this moment are no longer shown as "New".
+  static final DateTime sessionStartedAt = DateTime.now();
+
   @override
   ConsumerState<MediaLibraryScreen> createState() => _MediaLibraryScreenState();
 }
@@ -583,8 +586,16 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
     var statusLabel = 'Ready';
     switch (item.status) {
       case MediaStatus.newItem:
-        variant = StatusChipVariant.newVariant;
-        statusLabel = 'New';
+        final isThisSession = !item.importedAt.isBefore(
+          MediaLibraryScreen.sessionStartedAt,
+        );
+        if (isThisSession) {
+          variant = StatusChipVariant.newVariant;
+          statusLabel = 'New';
+        } else {
+          variant = StatusChipVariant.ready;
+          statusLabel = 'Ready';
+        }
       case MediaStatus.pendingAudioSync:
         variant = StatusChipVariant.processing;
         statusLabel = 'Syncing...';

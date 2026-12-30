@@ -106,14 +106,37 @@ class TranscribeInMemoryD1 {
           return { meta: { changes: 1 } };
         }
         if (query.includes('UPDATE entitlement_usage_daily')) {
-          if (query.includes('SET reserved_seconds = reserved_seconds +')) {
+          if (query.includes('audio_seconds + reserved_seconds + ? <=')) {
+            const [resSec, entId, dayUtc, maxRequests, , maxSeconds] = bound as [
+              number,
+              string,
+              string,
+              number,
+              number,
+              number,
+            ];
+            const row = db.dailyUsage.find((u) => u.entitlement_id === entId && u.day_utc === dayUtc);
+            if (
+              row &&
+              row.requests_count < maxRequests &&
+              row.audio_seconds + row.reserved_seconds + resSec <= maxSeconds
+            ) {
+              row.reserved_seconds += resSec;
+              row.requests_count += 1;
+              return { meta: { changes: 1 } };
+            }
+            return { meta: { changes: 0 } };
+          }
+          if (query.includes('SET reserved_seconds = MAX(0, reserved_seconds - ?)')) {
             const [resSec, entId, dayUtc] = bound as [number, string, string];
             const row = db.dailyUsage.find((u) => u.entitlement_id === entId && u.day_utc === dayUtc);
             if (row) {
-              row.reserved_seconds += resSec;
-              row.requests_count += 1;
+              row.reserved_seconds = Math.max(0, row.reserved_seconds - resSec);
+              row.requests_count = Math.max(0, row.requests_count - 1);
             }
-          } else if (query.includes('SET audio_seconds = audio_seconds +')) {
+            return { meta: { changes: 1 } };
+          }
+          if (query.includes('SET audio_seconds = audio_seconds +')) {
             const [sec, resSec, entId, dayUtc] = bound as [number, number, string, string];
             const row = db.dailyUsage.find((u) => u.entitlement_id === entId && u.day_utc === dayUtc);
             if (row) {
@@ -124,16 +147,40 @@ class TranscribeInMemoryD1 {
           return { meta: { changes: 1 } };
         }
         if (query.includes('UPDATE entitlement_usage_monthly')) {
-          if (query.includes('SET reserved_seconds = reserved_seconds +')) {
-            const [resSec, entId, monthUtc] = bound as [number, string, string];
-            const row = db.monthlyUsage.find((u) => u.entitlement_id === entId && u.month_utc === monthUtc);
-            if (row) {
+          if (query.includes('audio_seconds + reserved_seconds + ? <=')) {
+            const [resSec, entId, monthUtc, , maxSeconds] = bound as [
+              number,
+              string,
+              string,
+              number,
+              number,
+            ];
+            const row = db.monthlyUsage.find(
+              (u) => u.entitlement_id === entId && u.month_utc === monthUtc,
+            );
+            if (row && row.audio_seconds + row.reserved_seconds + resSec <= maxSeconds) {
               row.reserved_seconds += resSec;
               row.requests_count += 1;
+              return { meta: { changes: 1 } };
             }
-          } else if (query.includes('SET audio_seconds = audio_seconds +')) {
+            return { meta: { changes: 0 } };
+          }
+          if (query.includes('SET reserved_seconds = MAX(0, reserved_seconds - ?)')) {
+            const [resSec, entId, monthUtc] = bound as [number, string, string];
+            const row = db.monthlyUsage.find(
+              (u) => u.entitlement_id === entId && u.month_utc === monthUtc,
+            );
+            if (row) {
+              row.reserved_seconds = Math.max(0, row.reserved_seconds - resSec);
+              row.requests_count = Math.max(0, row.requests_count - 1);
+            }
+            return { meta: { changes: 1 } };
+          }
+          if (query.includes('SET audio_seconds = audio_seconds +')) {
             const [sec, resSec, entId, monthUtc] = bound as [number, number, string, string];
-            const row = db.monthlyUsage.find((u) => u.entitlement_id === entId && u.month_utc === monthUtc);
+            const row = db.monthlyUsage.find(
+              (u) => u.entitlement_id === entId && u.month_utc === monthUtc,
+            );
             if (row) {
               row.audio_seconds += sec;
               row.reserved_seconds = Math.max(0, row.reserved_seconds - resSec);
@@ -142,14 +189,26 @@ class TranscribeInMemoryD1 {
           return { meta: { changes: 1 } };
         }
         if (query.includes('UPDATE global_ai_usage')) {
-          if (query.includes('SET reserved_seconds = reserved_seconds +')) {
+          if (query.includes('audio_seconds + reserved_seconds + ? <=')) {
+            const [resSec, dayUtc, , maxSeconds] = bound as [number, string, number, number];
+            const row = db.globalUsage.find((u) => u.day_utc === dayUtc);
+            if (row && row.audio_seconds + row.reserved_seconds + resSec <= maxSeconds) {
+              row.reserved_seconds += resSec;
+              row.requests_count += 1;
+              return { meta: { changes: 1 } };
+            }
+            return { meta: { changes: 0 } };
+          }
+          if (query.includes('SET reserved_seconds = MAX(0, reserved_seconds - ?)')) {
             const [resSec, dayUtc] = bound as [number, string];
             const row = db.globalUsage.find((u) => u.day_utc === dayUtc);
             if (row) {
-              row.reserved_seconds += resSec;
-              row.requests_count += 1;
+              row.reserved_seconds = Math.max(0, row.reserved_seconds - resSec);
+              row.requests_count = Math.max(0, row.requests_count - 1);
             }
-          } else if (query.includes('SET audio_seconds = audio_seconds +')) {
+            return { meta: { changes: 1 } };
+          }
+          if (query.includes('SET audio_seconds = audio_seconds +')) {
             const [sec, resSec, dayUtc] = bound as [number, number, string];
             const row = db.globalUsage.find((u) => u.day_utc === dayUtc);
             if (row) {

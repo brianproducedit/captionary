@@ -139,7 +139,9 @@ class _NavBarItem extends StatelessWidget {
             Icon(
               icon,
               size: 22,
-              color: isSelected ? AppColors.onPrimary : AppColors.allWhite,
+              color: isSelected
+                  ? AppColors.onPrimary
+                  : AppColors.onSurface.withValues(alpha: 0.92),
               fill: isSelected ? 1.0 : 0.0,
             ),
             const SizedBox(height: 2),
@@ -148,9 +150,11 @@ class _NavBarItem extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: isSelected ? AppColors.onPrimary : AppColors.allWhite,
-                fontWeight: FontWeight.w600,
-                fontSize: 10,
+                color: isSelected
+                    ? AppColors.onPrimary
+                    : AppColors.onSurface.withValues(alpha: 0.92),
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
               ),
             ),
           ],

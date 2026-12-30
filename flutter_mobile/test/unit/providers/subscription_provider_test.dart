@@ -11,20 +11,22 @@ void main() {
     });
 
     test(
-      'Initializes with Free Beta and generates a valid UUID deviceId',
+      'Initializes with Free Beta and leaves deviceId empty without a stable platform ID',
       () async {
         final prefs = await SharedPreferences.getInstance();
-        final notifier = SubscriptionNotifier(prefs);
+        final notifier = SubscriptionNotifier(
+          prefs,
+          null,
+          () async => null,
+        );
 
-        // Await any microtasks/futures in notifier
         await Future.delayed(const Duration(milliseconds: 10));
 
         expect(notifier.state.tier, SubscriptionTier.free);
         expect(notifier.state.isPro, isFalse);
         expect(notifier.state.isWatermarkMandatory, isTrue);
         expect(notifier.state.maxExportResolution, 720);
-        expect(notifier.state.deviceId, isNotEmpty);
-        expect(notifier.state.deviceId.length, 36); // UUID format 8-4-4-4-12
+        expect(notifier.state.deviceId, isEmpty);
       },
     );
 
@@ -56,7 +58,11 @@ void main() {
       'unlockTier(creatorPro) sets permanent Pro status and lifts restrictions',
       () async {
         final prefs = await SharedPreferences.getInstance();
-        final notifier = SubscriptionNotifier(prefs);
+        final notifier = SubscriptionNotifier(
+          prefs,
+          null,
+          () async => 'stable-platform-id',
+        );
         await Future.delayed(const Duration(milliseconds: 10));
 
         await notifier.unlockTier(SubscriptionTier.creatorPro);
@@ -70,7 +76,11 @@ void main() {
 
     test('unlockTier(pass24h) sets 24-hour expiry', () async {
       final prefs = await SharedPreferences.getInstance();
-      final notifier = SubscriptionNotifier(prefs);
+      final notifier = SubscriptionNotifier(
+        prefs,
+        null,
+        () async => 'stable-platform-id',
+      );
       await Future.delayed(const Duration(milliseconds: 10));
 
       await notifier.unlockTier(SubscriptionTier.pass24h);
@@ -83,7 +93,11 @@ void main() {
 
     test('resetToFree restores Free Beta restrictions', () async {
       final prefs = await SharedPreferences.getInstance();
-      final notifier = SubscriptionNotifier(prefs);
+      final notifier = SubscriptionNotifier(
+        prefs,
+        null,
+        () async => 'stable-platform-id',
+      );
       await Future.delayed(const Duration(milliseconds: 10));
 
       await notifier.unlockTier(SubscriptionTier.creatorPro);

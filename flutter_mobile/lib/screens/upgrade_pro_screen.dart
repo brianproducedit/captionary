@@ -55,17 +55,38 @@ class _UpgradeProScreenState extends ConsumerState<UpgradeProScreen> {
   }
 
   Future<void> _openWebCheckout(String tier, String deviceId) async {
+    if (deviceId.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Device ID is unavailable. Use a Recovery Key after purchase, or reinstall with the same signing key.',
+          ),
+        ),
+      );
+      return;
+    }
     final uri = Uri.parse(AppConstants.upgradeWebUrl).replace(
       queryParameters: {
         'tier': tier,
-        if (deviceId.isNotEmpty) 'deviceId': deviceId,
+        'deviceId': deviceId,
       },
     );
+    debugPrint('[UpgradePro] Opening checkout: $uri');
     final opened = await ref.read(urlOpenHandlerProvider)(uri);
+    debugPrint('[UpgradePro] Checkout launch result: $opened');
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not open upgrade portal in browser.'),
+        ),
+      );
+    } else if (opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Checkout opened in your browser. After paying, return here and enter the Sync Code if the app does not open automatically.',
+          ),
         ),
       );
     }

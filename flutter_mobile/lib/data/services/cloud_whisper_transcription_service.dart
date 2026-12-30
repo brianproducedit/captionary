@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/constants/app_constants.dart';
@@ -119,6 +120,18 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
         ),
       ),
     );
+    // Drop the full WAV once compressed chunks exist to free memory.
+    final sourceIsOnlyChunk =
+        chunks.length == 1 && chunks.first.filePath == audioPath;
+    if (!sourceIsOnlyChunk) {
+      try {
+        final source = File(audioPath);
+        if (await source.exists() &&
+            audioPath.toLowerCase().endsWith('.wav')) {
+          await source.delete();
+        }
+      } catch (_) {}
+    }
     final cancelToken = CancelToken();
     _activeCancelToken = cancelToken;
     var nextIndex = 1;
@@ -179,9 +192,16 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
             final serverCode = data is Map<String, dynamic>
                 ? (data['code'] as String?)
                 : null;
+            final detail = serverError ?? e.message ?? e.type.name;
+            debugPrint(
+              '[CloudWhisper] $chunkLabel failed '
+              'status=$status type=${e.type} detail=$detail',
+            );
             throw CloudTranscriptionException(
               serverError ??
-                  'Cloud AI request failed${status != null ? ' (HTTP $status)' : ''}. Check your connection or switch to on-device Whisper.',
+                  'Cloud AI failed on $chunkLabel'
+                      '${status != null ? ' (HTTP $status)' : ''}: $detail. '
+                      'Try on-device Whisper or retry later.',
               statusCode: status,
               code: serverCode,
             );

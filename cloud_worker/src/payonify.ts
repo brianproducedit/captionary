@@ -528,11 +528,13 @@ export async function handleCheckoutStatus(
     }
   }
 
+  const syncCodeToReturn =
+    canRevealCodes && order.issued_sync_code ? order.issued_sync_code : null;
   const recoveryKeyToReturn =
     canRevealCodes && order.issued_recovery_key ? order.issued_recovery_key : null;
 
   if (recoveryKeyToReturn) {
-    // Clear plaintext recovery key after one-time reveal.
+    // Recovery key is one-time: clear plaintext after the claim-authenticated reveal.
     await env.DB.prepare(`UPDATE orders SET issued_recovery_key = NULL WHERE id = ?`)
       .bind(order.id)
       .run();
@@ -543,9 +545,7 @@ export async function handleCheckoutStatus(
     orderRef: order.id,
     status: order.status,
     tier: order.tier,
-    ...(canRevealCodes && order.issued_sync_code
-      ? { syncCode: order.issued_sync_code }
-      : {}),
+    ...(syncCodeToReturn ? { syncCode: syncCodeToReturn } : {}),
     ...(recoveryKeyToReturn ? { recoveryKey: recoveryKeyToReturn } : {}),
   });
 }

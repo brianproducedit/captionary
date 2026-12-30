@@ -439,7 +439,15 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
         const SizedBox(height: 24),
         Builder(
           builder: (context) {
-            final outputExists = File(activeJob.outputFileName).existsSync();
+            final outputPath = activeJob.outputFileName;
+            final lower = outputPath.toLowerCase();
+            final looksLikeVideo =
+                lower.endsWith('.mp4') ||
+                lower.endsWith('.mov') ||
+                lower.endsWith('.mkv') ||
+                lower.endsWith('.webm');
+            final outputExists =
+                looksLikeVideo && File(outputPath).existsSync();
             return Row(
               children: [
                 if (outputExists) ...[
@@ -450,7 +458,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                       onTap: () {
                         context.push(
                           '/player',
-                          extra: activeJob.outputFileName,
+                          extra: outputPath,
                         );
                       },
                       isFullWidth: true,
@@ -467,9 +475,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen>
                               ShareParams(
                                 files: [
                                   XFile(
-                                    activeJob.outputFileName,
+                                    outputPath,
                                     mimeType: 'video/mp4',
-                                    name: activeJob.outputFileName
+                                    name: outputPath
                                         .split(Platform.pathSeparator)
                                         .last,
                                   ),

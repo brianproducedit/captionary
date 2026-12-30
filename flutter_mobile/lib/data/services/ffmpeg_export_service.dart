@@ -728,7 +728,24 @@ class FfmpegExportService implements ExportService {
           if (!hasVideoStream) {
             _lastFfmpegError =
                 'Export output does not contain a decodable video stream.';
-            debugPrint('FfmpegExportService: $_lastFfmpegError');
+            debugPrint(
+              'FfmpegExportService: $_lastFfmpegError '
+              'path=${partFile.path} returnCode=$returnCode command=$command',
+            );
+            _cleanupPart(partFile);
+            completer.complete(false);
+            return;
+          }
+          final lowerPath = partFile.path.toLowerCase();
+          if (lowerPath.endsWith('.wav') ||
+              lowerPath.endsWith('.mp3') ||
+              lowerPath.endsWith('.m4a') ||
+              lowerPath.endsWith('.aac')) {
+            _lastFfmpegError =
+                'Export produced an audio-only file instead of a video.';
+            debugPrint(
+              'FfmpegExportService: $_lastFfmpegError path=${partFile.path}',
+            );
             _cleanupPart(partFile);
             completer.complete(false);
             return;

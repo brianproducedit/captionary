@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -138,10 +137,18 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
     var id = prefs.getString(_prefsKeyDeviceId);
     if (id == null || id.isEmpty) {
       final platformId = await _readStablePlatformId();
-      id = platformId == null || platformId.isEmpty
-          ? _generateDeviceId()
-          : 'captionary-v1-${sha256.convert(utf8.encode('com.captionary.captionary:$platformId'))}';
-      await prefs.setString(_prefsKeyDeviceId, id);
+      if (platformId == null || platformId.isEmpty) {
+        // Do not mint a silent random ID for checkout. Recovery Key remains
+        // the path after reinstall when a stable platform ID is unavailable.
+        debugPrint(
+          '[Subscription] Stable platform ID unavailable; deviceId left empty until Recovery Key or restore.',
+        );
+        id = '';
+      } else {
+        id =
+            'captionary-v1-${sha256.convert(utf8.encode('com.captionary.captionary:$platformId'))}';
+        await prefs.setString(_prefsKeyDeviceId, id);
+      }
     }
 
     final tierStr = prefs.getString(_prefsKeyTier);
@@ -192,16 +199,6 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
       debugPrint('[Subscription] Stable platform ID unavailable: $e');
       return null;
     }
-  }
-
-  static String _generateDeviceId() {
-    final rnd = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rnd.nextInt(256));
-    // Set UUID version 4 and variant
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
 
   Future<void> unlockTier(
