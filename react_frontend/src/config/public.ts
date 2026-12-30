@@ -15,7 +15,7 @@ export const publicConfig = {
   kofiUrl: env.VITE_DONATE_KOFI_URL || '',
   /** Set to a public Buy Me a Coffee page when one exists. Empty = rail disabled. */
   bmcUrl: env.VITE_DONATE_BMAC_URL || '',
-  /** Hosted Paynow checkout URL only — never an Integration ID/Key. Empty = rail disabled. */
+  /** Optional public donation checkout URL. Empty = rail disabled. Not the Cloud Pro API. */
   paynowUrl: env.VITE_DONATE_PAYNOW_URL || '',
   /** Public receive address only. Empty = crypto rail disabled. */
   cryptoAddress: env.VITE_DONATE_CRYPTO_ADDRESS || '',
@@ -30,7 +30,7 @@ export const publicConfig = {
   latestReleaseApiUrl:
     env.VITE_LATEST_RELEASE_API_URL ||
     'https://models.captionary.co.zw/apks/latest-release.json',
-  defaultVersion: env.VITE_DEFAULT_VERSION || '1.0.1',
+  defaultVersion: env.VITE_DEFAULT_VERSION || '1.0.3',
   minAndroidVersion: env.VITE_MIN_ANDROID_VERSION || 'Android 8.0+ (API 26)',
   recommendedRam: env.VITE_RECOMMENDED_RAM || '4 GB+ RAM',
 } as const;

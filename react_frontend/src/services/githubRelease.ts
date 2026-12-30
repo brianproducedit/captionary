@@ -120,15 +120,15 @@ const HARDCODED_FALLBACK: GitHubReleaseInfo = {
   publishedAt: new Date().toISOString(),
   publishedFormatted: 'Latest Release',
   htmlUrl: `${publicConfig.r2PublicBaseUrl}/v${publicConfig.defaultVersion}`,
-  body: 'Offline-first AI Speech Captioning Studio for Android.\n- Pure on-device Whisper AI\n- Styled ASS & SRT subtitle burn-in\n- Zero cloud telemetry',
+  body: 'Offline-first Android captioning studio. On-device Whisper is the default. Cloud Pro is optional and does not upload the source video.',
   isPrerelease: false,
   source: 'fallback',
   assets: {
     universal: {
       name: 'app-release.apk',
       downloadUrl: `${publicConfig.r2PublicBaseUrl}/v${publicConfig.defaultVersion}/app-release.apk`,
-      size: 193232639,
-      sizeFormatted: formatBytes(193232639),
+      size: 292306468,
+      sizeFormatted: formatBytes(292306468),
       downloadCount: 0,
       abi: 'universal',
       label: 'Universal APK (Recommended)',
@@ -137,8 +137,8 @@ const HARDCODED_FALLBACK: GitHubReleaseInfo = {
     arm64: {
       name: 'app-arm64-v8a-release.apk',
       downloadUrl: `${publicConfig.r2PublicBaseUrl}/v${publicConfig.defaultVersion}/app-arm64-v8a-release.apk`,
-      size: 63720410,
-      sizeFormatted: formatBytes(63720410),
+      size: 88558335,
+      sizeFormatted: formatBytes(88558335),
       downloadCount: 0,
       abi: 'arm64-v8a',
       label: 'ARM64-v8a (64-bit)',
@@ -147,8 +147,8 @@ const HARDCODED_FALLBACK: GitHubReleaseInfo = {
     arm32: {
       name: 'app-armeabi-v7a-release.apk',
       downloadUrl: `${publicConfig.r2PublicBaseUrl}/v${publicConfig.defaultVersion}/app-armeabi-v7a-release.apk`,
-      size: 77483094,
-      sizeFormatted: formatBytes(77483094),
+      size: 123210619,
+      sizeFormatted: formatBytes(123210619),
       downloadCount: 0,
       abi: 'armeabi-v7a',
       label: 'ARMv7a (32-bit)',
@@ -157,8 +157,8 @@ const HARDCODED_FALLBACK: GitHubReleaseInfo = {
     x86_64: {
       name: 'app-x86_64-release.apk',
       downloadUrl: `${publicConfig.r2PublicBaseUrl}/v${publicConfig.defaultVersion}/app-x86_64-release.apk`,
-      size: 71397959,
-      sizeFormatted: formatBytes(71397959),
+      size: 100331884,
+      sizeFormatted: formatBytes(100331884),
       downloadCount: 0,
       abi: 'x86_64',
       label: 'x86_64 (Emulators/PC)',
@@ -199,7 +199,7 @@ export async function fetchLatestRelease(options: { forceRefresh?: boolean } = {
           parsed.timestamp &&
           Date.now() - parsed.timestamp < CACHE_TTL_MS &&
           parsed.data &&
-          parsed.data.version === publicConfig.defaultVersion
+          parsed.data.version
         ) {
           return {
             ...parsed.data,

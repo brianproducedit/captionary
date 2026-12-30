@@ -15,22 +15,19 @@ Flutter uses the part before `+` as the user-facing version name and the part
 after `+` as the build number. On Android these become `versionName` and
 `versionCode`, respectively.
 
-The next patch release should be:
+[`scripts/create-release-tag.ps1`](../scripts/create-release-tag.ps1) sets the
+version name to the argument you pass and sets the build number to one higher
+than the number already in `pubspec.yaml`. Android `versionCode` must increase.
+From `1.0.3+6`, `-Version 1.0.4` writes `1.0.4+7` and tags `v1.0.4`. Passing
+`1.0.3` again would write `1.0.3+7`, not a lower build such as `+5`.
 
-| Purpose | Value |
-|---|---|
-| Flutter version name | `1.0.3` |
-| Flutter build number | `5` |
-| `pubspec.yaml` value | `1.0.3+5` |
-| Git release tag | `v1.0.3` |
-
-Use the patch segment (`2` to `3`) for a small fix or other backward-compatible
-change. A backward-compatible feature release would usually increment the
-middle segment instead; a breaking release increments the first segment.
+Use the patch segment for a small fix. A backward-compatible feature release
+usually increments the middle segment. A breaking release increments the first
+segment.
 
 The tag does not include the build number. The release workflow checks that the
 tag version matches the version name in `pubspec.yaml`; for example, tag
-`v1.0.3` must point at a commit whose pubspec version begins with `1.0.3+`.
+`v1.0.4` must point at a commit whose pubspec version begins with `1.0.4+`.
 
 ## Before making a release
 
@@ -46,7 +43,7 @@ tag version matches the version name in `pubspec.yaml`; for example, tag
 3. Check that the release tag does not already exist:
 
    ```powershell
-   git tag --list v1.0.3
+   git tag --list v1.0.4
    ```
 
    No output means that tag is available.
@@ -62,8 +59,9 @@ tag version matches the version name in `pubspec.yaml`; for example, tag
 
 5. If the root [README](../README.md) or
    [Flutter README](../flutter_mobile/README.md) displays the current app
-   version, update those displayed version strings to `1.0.3+5` before running
-   the release script. The script itself only updates the Flutter `pubspec.yaml`.
+   version, update those displayed version strings to the new pubspec value
+   before running the release script. The script itself only updates
+   `flutter_mobile/pubspec.yaml`.
 
 ## Create the version commit and tag
 
@@ -71,14 +69,14 @@ Run [`create-release-tag.ps1`](../scripts/create-release-tag.ps1) from the
 repository root. Do not include the `v` prefix in the version argument:
 
 ```powershell
-.\scripts\create-release-tag.ps1 -Version 1.0.3
+.\scripts\create-release-tag.ps1 -Version 1.0.4
 ```
 
-Starting from `1.0.3+6`, the script:
+Starting from `1.0.3+6`, that command:
 
-1. Changes `flutter_mobile/pubspec.yaml` to `version: 1.0.3+5`.
-2. Creates a commit named `chore(release): v1.0.3`.
-3. Creates an annotated local Git tag named `v1.0.3`.
+1. Changes `flutter_mobile/pubspec.yaml` to `version: 1.0.4+7`.
+2. Creates a commit named `chore(release): v1.0.4`.
+3. Creates an annotated local Git tag named `v1.0.4`.
 4. Prints commands for pushing the commit and tag; it does not push unless
    `-Push` is supplied.
 
@@ -93,7 +91,7 @@ After the script completes, verify the local release commit and tag:
 
 ```powershell
 git --no-pager show --stat --oneline HEAD
-git tag --list v1.0.3
+git tag --list v1.0.4
 git status --short
 ```
 
@@ -102,10 +100,10 @@ commit and tag explicitly after reviewing them:
 
 ```powershell
 git push origin main
-git push origin v1.0.3
+git push origin v1.0.4
 ```
 
-Alternatively, `.\scripts\create-release-tag.ps1 -Version 1.0.3 -Push` pushes
+Alternatively, `.\scripts\create-release-tag.ps1 -Version 1.0.4 -Push` pushes
 `main` and the new tag automatically. Only use that option when you have
 verified that `main` and the release changes are ready to publish.
 

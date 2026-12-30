@@ -47,8 +47,8 @@ before running on-device Whisper.
   source video. Temporary compressed audio is deleted by the app after use.
 - Cloud requests are authenticated with the signed entitlement token. The
   Worker enforces pass daily/monthly limits and an account-wide capacity cap.
-- Cloud AI transcription has not yet passed the complete production
-  end-to-end acceptance gate; see the [Cloud Pro roadmap](../docs/roadmaps/CLOUD_PRO_PAYONIFY_ROADMAP.md).
+- A full live Cloud AI path (checkout, activation, transcription, local export)
+  has not been verified on a device against production Payonify keys.
 
 ### Export quality and passes
 
@@ -142,10 +142,11 @@ flutter test test/widget/widgets/ad_banner_widget_test.dart
 flutter test test/unit/services/export_service_watermark_test.dart
 ```
 
-For repository-wide plans and outstanding acceptance checks, see
-[docs/roadmaps/README.md](../docs/roadmaps/README.md).
+Repository setup and release notes live in
+[docs/DEVELOPMENT_GUIDE.md](../docs/DEVELOPMENT_GUIDE.md) and
+[docs/ANDROID_VERSIONING_AND_RELEASE.md](../docs/ANDROID_VERSIONING_AND_RELEASE.md).
 
 ## License
 
 Captionary is licensed under the GNU Affero General Public License v3.0
-(AGPL-3.0). See [LICENSE](LICENSE).
+(AGPL-3.0). See [LICENSE](../LICENSE).

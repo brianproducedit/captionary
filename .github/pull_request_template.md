@@ -8,8 +8,8 @@
 - [ ] `dart format --output=none --set-exit-if-changed lib test`
 - [ ] `flutter analyze`
 - [ ] `flutter test --coverage`
-- [ ] `npm run build` (when React files changed)
-- [ ] `npm run lint` (when React files changed)
+- [ ] `npm run lint`, `npm test`, and `npm run build` in `react_frontend/` when portal files changed
+- [ ] `npm test` and `npm run typecheck` in `cloud_worker/` when Worker files changed
 
 ## Manual verification
 

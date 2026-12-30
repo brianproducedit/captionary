@@ -1,50 +1,42 @@
 {
-  "version": "1.0.1",
-  "tagName": "v1.0.1",
-  "name": "Captionary v1.0.1 — Offline AI Speech Studio",
-  "publishedAt": "2026-09-21T08:37:53.381Z",
-  "htmlUrl": "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/v1.0.1",
-  "body": "### What's New in Captionary v1.0.1\n\n- **100% On-Device AI Captioning:** Whisper AI transcription running natively on your Android device with zero cloud audio uploads.\n- **Studio & Subtitle Stylization:** Timeline editing, customizable ASS/SRT subtitles, TikTok Bold & IG Highlight presets and real-time preview.\n- **Direct Video Burn-in:** Hardware-accelerated video export with styled subtitles directly embedded.\n- **Multi-language Support:** Downloadable offline language packs cached locally from R2.\n- **Android Release & WorkManager Stability:** Hardened ProGuard rules and WorkDatabase initialization for seamless Android 8.0+ release execution.",
+  "version": "1.0.3",
+  "tagName": "v1.0.3",
+  "name": "Captionary v1.0.3",
+  "publishedAt": "2026-12-29T14:16:46.526Z",
+  "htmlUrl": "https://models.captionary.co.zw/apks/v1.0.3",
+  "body": "Captionary 1.0.3 Android release. On-device captioning remains the default. Cloud Pro is optional and does not upload the source video.",
   "assets": [
     {
       "name": "app-release.apk",
-      "downloadUrl": "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/v1.0.1/app-release.apk",
-      "size": 193232639,
+      "downloadUrl": "https://models.captionary.co.zw/apks/v1.0.3/app-release.apk",
+      "size": 292306468,
       "abi": "universal",
       "label": "Universal APK (Recommended)",
       "description": "Compatible with all Android devices (ARM64, ARMv7, x86_64). Single installation file."
     },
     {
       "name": "app-arm64-v8a-release.apk",
-      "downloadUrl": "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/v1.0.1/app-arm64-v8a-release.apk",
-      "size": 63720410,
+      "downloadUrl": "https://models.captionary.co.zw/apks/v1.0.3/app-arm64-v8a-release.apk",
+      "size": 88558335,
       "abi": "arm64-v8a",
       "label": "ARM64-v8a (64-bit)",
       "description": "Optimized, smaller download size for modern Android smartphones (2017+)."
     },
     {
       "name": "app-armeabi-v7a-release.apk",
-      "downloadUrl": "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/v1.0.1/app-armeabi-v7a-release.apk",
-      "size": 77483094,
+      "downloadUrl": "https://models.captionary.co.zw/apks/v1.0.3/app-armeabi-v7a-release.apk",
+      "size": 123210619,
       "abi": "armeabi-v7a",
       "label": "ARMv7a (32-bit)",
       "description": "For older or entry-level 32-bit Android phones."
     },
     {
       "name": "app-x86_64-release.apk",
-      "downloadUrl": "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/v1.0.1/app-x86_64-release.apk",
-      "size": 71397959,
+      "downloadUrl": "https://models.captionary.co.zw/apks/v1.0.3/app-x86_64-release.apk",
+      "size": 100331884,
       "abi": "x86_64",
       "label": "x86_64 (Emulators/PC)",
       "description": "For Android emulators, ChromeOS Chromebooks and Intel-powered devices."
-    },
-    {
-      "name": "SHA256SUMS.txt",
-      "downloadUrl": "https://pub-6315c0ddbd0d44b4856162c00e47e86e.r2.dev/apks/v1.0.1/SHA256SUMS.txt",
-      "size": 512,
-      "abi": "checksums",
-      "label": "SHA256 Checksums",
-      "description": "Cryptographic checksums for verifying APK integrity."
     }
   ]
 }

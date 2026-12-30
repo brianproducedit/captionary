@@ -17,12 +17,12 @@ original video stays on the device.
 - Android APKs are distributed through [Captionary Downloads](https://captionary.co.zw/download), Cloudflare R2 and [GitHub Releases](https://github.com/brianproducedit/captionary/releases). The app is not yet published on Google Play.
 - The React portal is a static Cloudflare Pages site at [captionary.co.zw](https://captionary.co.zw).
 - The Cloudflare Worker API is configured at `api.captionary.co.zw`; public model and APK files use `models.captionary.co.zw`.
-- Payonify hosted checkout, accountless Sync Code activation/recovery and Cloud Pro transcription are implemented. The roadmap still marks the full Payonify-to-device-to-transcription/export acceptance flow and production cutover as pending.
+- Payonify hosted checkout, accountless Sync Code activation/recovery and Cloud Pro transcription are implemented. A full live path from Payonify through a device transcription and export, and the switch from Payonify sandbox keys to live keys, are still unverified.
 - As of the latest AdMob check on 2026-12-29, AdMob showed account verification and app verification incomplete. Debug builds use Google's sample test banner; live ad serving requires AdMob readiness and a supported public app-store listing.
 
-See [the active roadmaps](docs/roadmaps/README.md) for phase status and
-remaining acceptance gates and the [Android versioning and release guide](docs/ANDROID_VERSIONING_AND_RELEASE.md)
-for preparing a tagged APK release.
+See the [Android versioning and release guide](docs/ANDROID_VERSIONING_AND_RELEASE.md)
+for preparing a tagged APK release and the
+[developer guide](docs/DEVELOPMENT_GUIDE.md) for local setup.
 
 ## Product features
 
@@ -82,7 +82,7 @@ react_frontend/      Static React 19 + TypeScript + Vite portal
 cloud_worker/        Cloudflare Worker API: D1, Workers AI, Payonify, entitlements
 r2/                  R2 configuration for public APK/model delivery
 scripts/              Release and model-upload helpers
-docs/roadmaps/        Current implementation plans and acceptance gates
+docs/                 Setup, release, and product notes
 ```
 
 The Worker exposes health, checkout, webhook, entitlement, recovery and
