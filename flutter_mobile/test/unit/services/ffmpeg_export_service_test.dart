@@ -158,6 +158,7 @@ void main() {
 
     final service = FfmpegExportService(
       tempDirResolver: () async => tempDir,
+      outputValidator: (_) async => true,
       fontDirResolver: () async => '${tempDir.path}/fonts',
       metadataExtractor: (path) async => {
         'resolution': '720x1280',
@@ -220,12 +221,48 @@ void main() {
     expect(events.last.outputSizeBytes, greaterThan(0));
   });
 
+  test(
+    'burnCaptions rejects successful FFmpeg output without a video stream',
+    () async {
+      final outputPath = '${tempDir.path}/audio_only.mp4';
+      final service = FfmpegExportService(
+        tempDirResolver: () async => tempDir,
+        outputValidator: (_) async => false,
+        fontDirResolver: () async => null,
+        metadataExtractor: (path) async => {
+          'resolution': '720x1280',
+          'duration': const Duration(seconds: 5),
+        },
+        ffmpegAsyncRunner: (cmd, onComplete, logCb, statCb) async {
+          File('$outputPath.part').writeAsStringSync('audio-only output');
+          onComplete(FakeSession(id: 1, code: ReturnCode(0)));
+        },
+      );
+
+      final events = await service
+          .burnCaptions(
+            videoPath: sampleVideo.path,
+            segments: segments,
+            style: style,
+            outputPath: outputPath,
+            videoDuration: const Duration(seconds: 5),
+          )
+          .toList();
+
+      expect(events.last.state, ExportState.error);
+      expect(events.last.fallbackReason, contains('video stream'));
+      expect(File(outputPath).existsSync(), isFalse);
+      expect(File('$outputPath.part').existsSync(), isFalse);
+    },
+  );
+
   test('burnCaptions falls back to SRT burn-in when ASS filter fails', () async {
     final commands = <String>[];
     final outputPath = '${tempDir.path}/output_fallback.mp4';
 
     final service = FfmpegExportService(
       tempDirResolver: () async => tempDir,
+      outputValidator: (_) async => true,
       fontDirResolver: () async => null,
       metadataExtractor: (path) async => {
         'resolution': '1080x1920',
@@ -387,6 +424,7 @@ void main() {
 
       final service = FfmpegExportService(
         tempDirResolver: () async => tempDir,
+        outputValidator: (_) async => true,
         fontDirResolver: () async => tempDir.path,
         metadataExtractor: (path) async => {
           'resolution': '1080x1920',

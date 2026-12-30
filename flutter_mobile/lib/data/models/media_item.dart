@@ -8,6 +8,7 @@ class MediaItem {
   final String? thumbnailPath;
   final MediaStatus status;
   final String? detectedLanguage;
+  final String? contentHash;
   final DateTime importedAt;
 
   MediaItem({
@@ -20,6 +21,7 @@ class MediaItem {
     this.thumbnailPath,
     required this.status,
     this.detectedLanguage,
+    this.contentHash,
     required this.importedAt,
   });
 
@@ -33,6 +35,7 @@ class MediaItem {
     String? thumbnailPath,
     MediaStatus? status,
     String? detectedLanguage,
+    String? contentHash,
     DateTime? importedAt,
   }) {
     return MediaItem(
@@ -45,6 +48,7 @@ class MediaItem {
       thumbnailPath: thumbnailPath ?? this.thumbnailPath,
       status: status ?? this.status,
       detectedLanguage: detectedLanguage ?? this.detectedLanguage,
+      contentHash: contentHash ?? this.contentHash,
       importedAt: importedAt ?? this.importedAt,
     );
   }
@@ -60,6 +64,7 @@ class MediaItem {
       'thumbnailPath': thumbnailPath,
       'status': status.name,
       'detectedLanguage': detectedLanguage,
+      'contentHash': contentHash,
       'importedAt': importedAt.toIso8601String(),
     };
   }
@@ -78,6 +83,7 @@ class MediaItem {
         orElse: () => MediaStatus.newItem,
       ),
       detectedLanguage: json['detectedLanguage'] as String?,
+      contentHash: json['contentHash'] as String?,
       importedAt: json['importedAt'] != null
           ? DateTime.tryParse(json['importedAt'] as String) ?? DateTime.now()
           : DateTime.now(),

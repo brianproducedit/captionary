@@ -9,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../core/media_library_query.dart';
 import '../data/models/media_item.dart';
 import '../data/services/file_import_service.dart';
+import '../data/services/media_service.dart';
 import '../providers/media_provider.dart';
 import '../providers/subtitle_provider.dart';
 import '../providers/transcription_cache_provider.dart';
@@ -36,6 +37,7 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
   MediaLibrarySort _sort = MediaLibrarySort.recent;
   MediaLibraryFilter _filter = MediaLibraryFilter.all;
   bool _isGrid = true;
+  MediaImportProgress? _importProgress;
   final Set<String> _selectedIds = {};
 
   bool get _isSelecting => _selectedIds.isNotEmpty;
@@ -51,8 +53,20 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
   }
 
   Future<void> _importMedia() async {
+    if (_importProgress != null) return;
+    setState(
+      () => _importProgress = const MediaImportProgress(
+        'Starting video import...',
+      ),
+    );
     try {
-      final item = await ref.read(mediaServiceProvider).importVideo();
+      final item = await ref
+          .read(mediaServiceProvider)
+          .importVideo(
+            onProgress: (progress) {
+              if (mounted) setState(() => _importProgress = progress);
+            },
+          );
       if (item != null) {
         ref.invalidate(recentMediaProvider);
         if (mounted) {
@@ -82,6 +96,8 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
           context,
         ).showSnackBar(SnackBar(content: Text('Failed to import media: $e')));
       }
+    } finally {
+      if (mounted) setState(() => _importProgress = null);
     }
   }
 
@@ -163,35 +179,88 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
               ],
             )
           : const AppHeader(subtitle: 'Local Media Library'),
-      body: ListView(
-        padding: EdgeInsets.only(
-          top: _isSelecting
-              ? 16.0
-              : MediaQuery.of(context).padding.top + 64.0 + 16.0,
-          bottom: AppSpacing.bottomNavClearance,
-          left: 16.0,
-          right: 16.0,
-        ),
+      body: Stack(
         children: [
-          if (recentMediaAsync.maybeWhen(
-            data: (items) => items.isNotEmpty,
-            orElse: () => false,
-          )) ...[
-            _buildHeroImportCard(context),
-            const SizedBox(height: AppSpacing.spaceMd),
-            recentMediaAsync.maybeWhen(
-              data: (items) => _buildQuickStats(context, items.length),
-              orElse: () => const SizedBox.shrink(),
+          ListView(
+            padding: EdgeInsets.only(
+              top: _isSelecting
+                  ? 16.0
+                  : MediaQuery.of(context).padding.top + 64.0 + 16.0,
+              bottom: AppSpacing.bottomNavClearance,
+              left: 16.0,
+              right: 16.0,
             ),
-            const SizedBox(height: AppSpacing.spaceMd),
-          ],
-          DonateBanner(onTap: () => context.go('/donate')),
-          const SizedBox(height: AppSpacing.spaceMd),
-          _buildSectionHeader(context, recentMediaAsync),
-          const SizedBox(height: AppSpacing.spaceSm),
-          _buildMediaResults(context, recentMediaAsync),
-          const SizedBox(height: 16),
-          const AdBannerWidget(),
+            children: [
+              if (recentMediaAsync.maybeWhen(
+                data: (items) => items.isNotEmpty,
+                orElse: () => false,
+              )) ...[
+                _buildHeroImportCard(context),
+                const SizedBox(height: AppSpacing.spaceMd),
+                recentMediaAsync.maybeWhen(
+                  data: (items) => _buildQuickStats(context, items.length),
+                  orElse: () => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: AppSpacing.spaceMd),
+              ],
+              DonateBanner(onTap: () => context.go('/donate')),
+              const SizedBox(height: AppSpacing.spaceMd),
+              _buildSectionHeader(context, recentMediaAsync),
+              const SizedBox(height: AppSpacing.spaceSm),
+              _buildMediaResults(context, recentMediaAsync),
+              const SizedBox(height: 16),
+              const AdBannerWidget(),
+            ],
+          ),
+          if (_importProgress case final progress?)
+            Positioned(
+              top: _isSelecting
+                  ? 8
+                  : MediaQuery.of(context).padding.top + 64.0 + 8.0,
+              left: 16,
+              right: 16,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              progress.message,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                          if (progress.progress != null)
+                            Text('${(progress.progress! * 100).round()}%'),
+                        ],
+                      ),
+                      if (progress.progress != null) ...[
+                        const SizedBox(height: 10),
+                        LinearProgressIndicator(value: progress.progress),
+                      ] else ...[
+                        const SizedBox(height: 10),
+                        const LinearProgressIndicator(),
+                      ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'Large videos can take a few minutes. Please keep Captionary open.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       floatingActionButton: recentMediaAsync.maybeWhen(
@@ -627,6 +696,11 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
 
           if (choice == 'load' && context.mounted) {
             ref.read(subtitleProvider.notifier).setSegments(cached.segments);
+            await ref
+                .read(mediaServiceProvider)
+                .updateMediaStatus(item.id, MediaStatus.transcribed);
+            if (!context.mounted) return;
+            ref.invalidate(recentMediaProvider);
             context.push('/studio', extra: item.filePath);
             return;
           } else if (choice != 'retranscribe') {
@@ -644,6 +718,7 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
             '/transcription',
             extra: {
               'videoPath': item.filePath,
+              'mediaId': item.id,
               'languageCode': config.languageCode,
               'translateToEnglish': config.translateToEnglish,
               'modelQuality': config.modelQuality,
@@ -707,6 +782,7 @@ class _MediaLibraryScreenState extends ConsumerState<MediaLibraryScreen> {
                       '/transcription',
                       extra: {
                         'videoPath': item.filePath,
+                        'mediaId': item.id,
                         'languageCode': config.languageCode,
                         'translateToEnglish': config.translateToEnglish,
                         'modelQuality': config.modelQuality,

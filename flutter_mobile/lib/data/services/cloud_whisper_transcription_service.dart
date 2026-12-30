@@ -20,6 +20,13 @@ class CloudTranscriptionException implements Exception {
   String toString() => message;
 }
 
+class CloudTranscriptionProgress {
+  final String message;
+  final double progress;
+
+  const CloudTranscriptionProgress(this.message, this.progress);
+}
+
 /// Pro-tier Cloud AI transcription powered by Cloudflare Workers AI
 /// (`@cf/openai/whisper-large-v3-turbo`).
 ///
@@ -32,6 +39,8 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
   final String _apiBaseUrl;
   final String? Function() readEntitlementToken;
   final CloudAudioCompressor _compressor;
+  final Duration retryDelay;
+  void Function(CloudTranscriptionProgress progress)? onProgress;
   CancelToken? _activeCancelToken;
 
   CloudWhisperTranscriptionService({
@@ -39,13 +48,14 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
     String? apiBaseUrl,
     required this.readEntitlementToken,
     CloudAudioCompressor? compressor,
+    this.retryDelay = const Duration(seconds: 2),
   }) : _dio =
            dio ??
            Dio(
              BaseOptions(
                connectTimeout: const Duration(seconds: 30),
-               sendTimeout: const Duration(minutes: 2),
-               receiveTimeout: const Duration(minutes: 3),
+               sendTimeout: const Duration(minutes: 3),
+               receiveTimeout: const Duration(minutes: 8),
              ),
            ),
        _apiBaseUrl = (apiBaseUrl ?? AppConstants.apiBaseUrl).replaceAll(
@@ -97,58 +107,94 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
       throw FileSystemException('Audio file does not exist', audioPath);
     }
 
-    final chunks = await _compressor.compressAndChunk(audioPath);
+    onProgress?.call(
+      const CloudTranscriptionProgress('Preparing compressed audio...', 0),
+    );
+    final chunks = await _compressor.compressAndChunk(
+      audioPath,
+      onProgress: (progress) => onProgress?.call(
+        CloudTranscriptionProgress(
+          'Compressing audio (${(progress * 100).round()}%)...',
+          progress * 0.15,
+        ),
+      ),
+    );
     final cancelToken = CancelToken();
     _activeCancelToken = cancelToken;
     var nextIndex = 1;
 
     try {
-      for (final chunk in chunks) {
+      for (var chunkIndex = 0; chunkIndex < chunks.length; chunkIndex++) {
+        final chunk = chunks[chunkIndex];
         if (cancelToken.isCancelled) break;
-
-        final formData = FormData.fromMap({
-          'audio': await MultipartFile.fromFile(
-            chunk.filePath,
-            filename: p.basename(chunk.filePath),
+        final chunkLabel = 'chunk ${chunkIndex + 1} of ${chunks.length}';
+        final progress = 0.15 + (0.8 * chunkIndex / chunks.length);
+        onProgress?.call(
+          CloudTranscriptionProgress(
+            'Cloud AI transcribing $chunkLabel...',
+            progress,
           ),
-          'language': languageCode,
-          'task': isTranslate ? 'translate' : 'transcribe',
-          if (chunk.duration > Duration.zero)
-            'durationSec': chunk.duration.inSeconds.toString(),
-        });
+        );
 
-        final Response<Map<String, dynamic>> response;
-        try {
-          response = await _dio.post<Map<String, dynamic>>(
-            '$_apiBaseUrl/api/transcribe',
-            data: formData,
-            cancelToken: cancelToken,
-            options: Options(headers: {'Authorization': 'Bearer $token'}),
-          );
-        } on DioException catch (e) {
-          if (CancelToken.isCancel(e)) {
-            return;
+        Response<Map<String, dynamic>> response;
+        var attempt = 0;
+        while (true) {
+          if (cancelToken.isCancelled) return;
+          try {
+            response = await _dio.post<Map<String, dynamic>>(
+              '$_apiBaseUrl/api/transcribe',
+              data: FormData.fromMap({
+                'audio': await MultipartFile.fromFile(
+                  chunk.filePath,
+                  filename: p.basename(chunk.filePath),
+                ),
+                'language': languageCode,
+                'task': isTranslate ? 'translate' : 'transcribe',
+                if (chunk.duration > Duration.zero)
+                  'durationSec': chunk.duration.inSeconds.toString(),
+              }),
+              cancelToken: cancelToken,
+              options: Options(headers: {'Authorization': 'Bearer $token'}),
+            );
+            break;
+          } on DioException catch (e) {
+            if (CancelToken.isCancel(e)) return;
+            if (attempt == 0 && _isRetryable(e)) {
+              attempt++;
+              onProgress?.call(
+                CloudTranscriptionProgress(
+                  'Connection interrupted; retrying $chunkLabel...',
+                  progress,
+                ),
+              );
+              await Future<void>.delayed(retryDelay);
+              if (cancelToken.isCancelled) return;
+              continue;
+            }
+            final status = e.response?.statusCode;
+            final data = e.response?.data;
+            final serverError = data is Map<String, dynamic>
+                ? (data['error'] as String?)
+                : null;
+            final serverCode = data is Map<String, dynamic>
+                ? (data['code'] as String?)
+                : null;
+            throw CloudTranscriptionException(
+              serverError ??
+                  'Cloud AI request failed${status != null ? ' (HTTP $status)' : ''}. Check your connection or switch to on-device Whisper.',
+              statusCode: status,
+              code: serverCode,
+            );
           }
-          final status = e.response?.statusCode;
-          final data = e.response?.data;
-          final serverError = data is Map<String, dynamic>
-              ? (data['error'] as String?)
-              : null;
-          final serverCode = data is Map<String, dynamic>
-              ? (data['code'] as String?)
-              : null;
-          throw CloudTranscriptionException(
-            serverError ??
-                'Cloud AI request failed${status != null ? ' (HTTP $status)' : ''}. Check your connection or switch to on-device Whisper.',
-            statusCode: status,
-            code: serverCode,
-          );
         }
 
         final data = response.data;
         final rawSegments = data?['segments'];
         if (rawSegments is! List) {
-          continue;
+          throw CloudTranscriptionException(
+            'Cloud AI returned an invalid response for $chunkLabel.',
+            code: 'INVALID_RESPONSE',
+          );
         }
 
         for (final raw in rawSegments) {
@@ -169,6 +215,12 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
             isSelected: false,
           );
         }
+        onProgress?.call(
+          CloudTranscriptionProgress(
+            'Completed $chunkLabel',
+            0.15 + (0.8 * (chunkIndex + 1) / chunks.length),
+          ),
+        );
       }
     } finally {
       if (_activeCancelToken == cancelToken) {
@@ -176,5 +228,14 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
       }
       await CloudAudioCompressor.cleanupChunks(chunks, sourcePath: audioPath);
     }
+  }
+
+  bool _isRetryable(DioException error) {
+    final status = error.response?.statusCode;
+    return error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.connectionError ||
+        (status != null && status >= 500);
   }
 }

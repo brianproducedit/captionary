@@ -29,6 +29,30 @@ void main() {
     );
 
     test(
+      'uses the same platform-scoped identity after app data is recreated',
+      () async {
+        Future<String?> stablePlatformId() async => 'stable-platform-id';
+
+        final firstPrefs = await SharedPreferences.getInstance();
+        final first = SubscriptionNotifier(firstPrefs, null, stablePlatformId);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        final firstId = first.state.deviceId;
+        SharedPreferences.setMockInitialValues({});
+        final secondPrefs = await SharedPreferences.getInstance();
+        final second = SubscriptionNotifier(
+          secondPrefs,
+          null,
+          stablePlatformId,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        expect(firstId, startsWith('captionary-v1-'));
+        expect(second.state.deviceId, firstId);
+      },
+    );
+
+    test(
       'unlockTier(creatorPro) sets permanent Pro status and lifts restrictions',
       () async {
         final prefs = await SharedPreferences.getInstance();

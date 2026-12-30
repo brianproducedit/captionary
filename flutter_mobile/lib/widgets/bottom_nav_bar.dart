@@ -55,31 +55,39 @@ class BottomNavBar extends StatelessWidget {
                     vertical: 10.0,
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _NavBarItem(
-                        icon: Symbols.video_library,
-                        label: 'Library',
-                        isSelected: currentIndex == 0,
-                        onTap: () => _onItemTapped(context, 0),
+                      Expanded(
+                        child: _NavBarItem(
+                          icon: Symbols.video_library,
+                          label: 'Library',
+                          isSelected: currentIndex == 0,
+                          onTap: () => _onItemTapped(context, 0),
+                        ),
                       ),
-                      _NavBarItem(
-                        icon: Symbols.language,
-                        label: 'Languages',
-                        isSelected: currentIndex == 1,
-                        onTap: () => _onItemTapped(context, 1),
+                      Expanded(
+                        child: _NavBarItem(
+                          icon: Symbols.language,
+                          label: 'Languages',
+                          isSelected: currentIndex == 1,
+                          onTap: () => _onItemTapped(context, 1),
+                        ),
                       ),
-                      _NavBarItem(
-                        icon: Symbols.graphic_eq,
-                        label: 'Studio',
-                        isSelected: currentIndex == 2,
-                        onTap: () => _onItemTapped(context, 2),
+                      Expanded(
+                        child: _NavBarItem(
+                          icon: Symbols.graphic_eq,
+                          label: 'Studio',
+                          isSelected: currentIndex == 2,
+                          onTap: () => _onItemTapped(context, 2),
+                        ),
                       ),
-                      _NavBarItem(
-                        icon: Symbols.workspace_premium,
-                        label: 'Pro',
-                        isSelected: currentIndex == 3,
-                        onTap: () => _onItemTapped(context, 3),
+                      Expanded(
+                        child: _NavBarItem(
+                          icon: Symbols.workspace_premium,
+                          label: 'Pro',
+                          isSelected: currentIndex == 3,
+                          onTap: () => _onItemTapped(context, 3),
+                        ),
                       ),
                     ],
                   ),
@@ -113,10 +121,8 @@ class _NavBarItem extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(
-          horizontal: isSelected ? 12.0 : 8.0,
-          vertical: 8.0,
-        ),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
         decoration: isSelected
             ? BoxDecoration(
                 gradient: AppGradients.primaryGradient,
@@ -127,27 +133,26 @@ class _NavBarItem extends StatelessWidget {
                 color: Colors.transparent,
                 borderRadius: BorderRadius.circular(9999),
               ),
-        child: Row(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
-              size: 24,
-              color: isSelected
-                  ? AppColors.onPrimary
-                  : AppColors.onSurfaceVariant,
+              size: 22,
+              color: isSelected ? AppColors.onPrimary : AppColors.allWhite,
               fill: isSelected ? 1.0 : 0.0,
             ),
-            if (isSelected) ...[
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.onPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: isSelected ? AppColors.onPrimary : AppColors.allWhite,
+                fontWeight: FontWeight.w600,
+                fontSize: 10,
               ),
-            ],
+            ),
           ],
         ),
       ),

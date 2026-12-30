@@ -18,7 +18,7 @@ void main() {
     );
   }
 
-  testWidgets('Style button opens the stylization sheet with equal presets', (
+  testWidgets('empty Studio locks editing until a video is loaded', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -28,16 +28,17 @@ void main() {
     await tester.pumpWidget(buildTestWidget());
     await tester.pump();
 
-    await tester.tap(find.text('Style'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-
-    expect(find.text('TikTok Bold'), findsWidgets);
-    expect(find.text('IG Highlight'), findsOneWidget);
-    expect(find.text('Presets'), findsOneWidget);
+    expect(
+      find.text('Editor locked · Import a video to begin'),
+      findsOneWidget,
+    );
+    expect(find.text('Style'), findsNothing);
+    expect(find.text('Export captions'), findsNothing);
   });
 
-  testWidgets('Timeline chip is visible on the studio canvas', (tester) async {
+  testWidgets('empty Studio does not expose a caption timeline', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -55,10 +56,18 @@ void main() {
     await tester.pumpWidget(buildTestWidget(initialSubtitles: segments));
     await tester.pump();
 
-    expect(find.text('Studio test caption'), findsWidgets);
+    expect(find.text('Studio test caption'), findsNothing);
+    expect(
+      find.text(
+        'Caption editing is locked until you import or select a video.',
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Export captions opens the format sheet', (tester) async {
+  testWidgets('empty Studio does not expose caption export actions', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -67,16 +76,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final export = find.text('Export captions');
-    expect(export, findsOneWidget);
-
-    await tester.tap(export);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-
-    expect(find.text('SRT'), findsOneWidget);
-    expect(find.text('VTT'), findsOneWidget);
-    expect(find.text('ASS'), findsOneWidget);
+    expect(find.text('Export captions'), findsNothing);
+    expect(find.text('Import Video'), findsOneWidget);
   });
 
   testWidgets('StudioScreen renders without overflow on phone dimensions', (
@@ -91,5 +92,9 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('No Video Loaded'), findsOneWidget);
+    expect(find.text('Library'), findsOneWidget);
+    expect(find.text('Languages'), findsOneWidget);
+    expect(find.text('Studio'), findsWidgets);
+    expect(find.text('Pro'), findsOneWidget);
   });
 }

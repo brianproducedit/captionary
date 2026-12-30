@@ -115,6 +115,32 @@ void main() {
     },
   );
 
+  test(
+    'reimported transcribed media reuses its stable library record',
+    () async {
+      final sourceVideo = File('${tempDir.path}/repeat.mp4');
+      await sourceVideo.writeAsBytes(List<int>.generate(4096, (i) => i % 251));
+      final importService = FileImportService(
+        getTempDirectory: () async => tempDir,
+        filePicker: () async => sourceVideo.path,
+      );
+      final service = LocalMediaService(
+        importService: importService,
+        metadataService: _FakeMetadataService(),
+        getAppSupportDir: () async => supportDir,
+      );
+
+      final first = await service.importVideo();
+      expect(first, isNotNull);
+      await service.updateMediaStatus(first!.id, MediaStatus.transcribed);
+      final second = await service.importVideo();
+
+      expect(second?.id, first.id);
+      expect(second?.status, MediaStatus.transcribed);
+      expect((await service.getRecentMedia()).length, 1);
+    },
+  );
+
   test('LocalMediaService deletes media and removes cached files', () async {
     final sourceVideo = File('${tempDir.path}/to_delete.mp4');
     await sourceVideo.writeAsString('data');

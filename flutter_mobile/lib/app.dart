@@ -188,6 +188,7 @@ class _CaptionaryAppState extends ConsumerState<CaptionaryApp> {
             String? languageCode;
             bool translateToEnglish = false;
             String? modelQuality;
+            String? mediaId;
 
             if (state.extra is Map<String, dynamic>) {
               final args = state.extra as Map<String, dynamic>;
@@ -195,6 +196,7 @@ class _CaptionaryAppState extends ConsumerState<CaptionaryApp> {
               languageCode = args['languageCode'] as String?;
               translateToEnglish = args['translateToEnglish'] as bool? ?? false;
               modelQuality = args['modelQuality'] as String?;
+              mediaId = args['mediaId'] as String?;
             } else if (state.extra is String) {
               videoPath = state.extra as String;
             }
@@ -205,6 +207,7 @@ class _CaptionaryAppState extends ConsumerState<CaptionaryApp> {
                 languageCode: languageCode,
                 translateToEnglish: translateToEnglish,
                 modelQuality: modelQuality,
+                mediaId: mediaId,
               ),
               transitionsBuilder:
                   (context, animation, secondaryAnimation, child) {

@@ -35,6 +35,7 @@ typedef FFmpegAsyncRunner = Future<void> Function(
 typedef VideoMetadataExtractor = Future<Map<String, dynamic>?> Function(
   String videoPath,
 );
+typedef ExportOutputValidator = Future<bool> Function(String videoPath);
 
 typedef FontDirectoryResolver = Future<String?> Function();
 typedef LogoPathResolver = Future<String?> Function();
@@ -58,6 +59,7 @@ class FfmpegExportService implements ExportService {
 
   final FFmpegAsyncRunner? ffmpegAsyncRunner;
   final VideoMetadataExtractor? metadataExtractor;
+  final ExportOutputValidator? outputValidator;
   final FontDirectoryResolver? fontDirResolver;
   final LogoPathResolver? logoPathResolver;
   final TempDirectoryResolver? tempDirResolver;
@@ -73,6 +75,7 @@ class FfmpegExportService implements ExportService {
   FfmpegExportService({
     this.ffmpegAsyncRunner,
     this.metadataExtractor,
+    this.outputValidator,
     this.fontDirResolver,
     this.logoPathResolver,
     this.tempDirResolver,
@@ -719,6 +722,18 @@ class FfmpegExportService implements ExportService {
 
       if (ReturnCode.isSuccess(returnCode) && partFile.existsSync()) {
         try {
+          final hasVideoStream = outputValidator != null
+              ? await outputValidator!(partFile.path)
+              : await _hasVideoStream(partFile.path);
+          if (!hasVideoStream) {
+            _lastFfmpegError =
+                'Export output does not contain a decodable video stream.';
+            debugPrint('FfmpegExportService: $_lastFfmpegError');
+            _cleanupPart(partFile);
+            completer.complete(false);
+            return;
+          }
+
           // Atomic rename from .part to final output
           if (finalFile.existsSync()) {
             finalFile.deleteSync();
@@ -831,6 +846,23 @@ class FfmpegExportService implements ExportService {
     } catch (e) {
       debugPrint('FfmpegExportService: Execution runner threw: $e');
       _cleanupPart(partFile);
+      return false;
+    }
+  }
+
+  Future<bool> _hasVideoStream(String filePath) async {
+    try {
+      final session = await FFprobeKit.getMediaInformation(filePath);
+      final information = session.getMediaInformation();
+      return information?.getStreams().any(
+            (stream) =>
+                stream.getType() == 'video' &&
+                (stream.getWidth() ?? 0) > 0 &&
+                (stream.getHeight() ?? 0) > 0,
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('FfmpegExportService: Could not validate export: $e');
       return false;
     }
   }

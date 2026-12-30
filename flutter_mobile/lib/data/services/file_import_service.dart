@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+import 'package:convert/convert.dart' as convert;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -7,6 +9,18 @@ import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/media_file_name.dart';
+
+class CachedMediaFile {
+  final String path;
+  final String contentHash;
+  final int sizeBytes;
+
+  const CachedMediaFile({
+    required this.path,
+    required this.contentHash,
+    required this.sizeBytes,
+  });
+}
 
 class MediaPermissionException implements Exception {
   final String message;
@@ -111,6 +125,13 @@ class FileImportService {
   }
 
   Future<String> copyToCache(String sourcePath) async {
+    return (await copyToCacheWithProgress(sourcePath)).path;
+  }
+
+  Future<CachedMediaFile> copyToCacheWithProgress(
+    String sourcePath, {
+    void Function(double progress)? onProgress,
+  }) async {
     final Directory cacheDir;
     if (getTempDirectory != null) {
       cacheDir = await getTempDirectory!();
@@ -128,9 +149,37 @@ class FileImportService {
     final destinationPath = '${mediaDir.path}/${timestamp}_$fileName';
 
     final sourceFile = File(sourcePath);
-    await sourceFile.copy(destinationPath);
-
-    return destinationPath;
+    final sizeBytes = await sourceFile.length();
+    final destinationFile = File(destinationPath);
+    final output = destinationFile.openWrite();
+    final hashSink = convert.AccumulatorSink<Digest>();
+    final hashConverter = sha256.startChunkedConversion(hashSink);
+    var copiedBytes = 0;
+    var lastReportedProgress = -1.0;
+    try {
+      await for (final chunk in sourceFile.openRead()) {
+        hashConverter.add(chunk);
+        output.add(chunk);
+        copiedBytes += chunk.length;
+        final progress = sizeBytes == 0 ? 1.0 : copiedBytes / sizeBytes;
+        if (progress - lastReportedProgress >= 0.01 || progress >= 1.0) {
+          lastReportedProgress = progress;
+          onProgress?.call(progress.clamp(0.0, 1.0));
+        }
+      }
+      hashConverter.close();
+      await output.flush();
+      await output.close();
+      return CachedMediaFile(
+        path: destinationPath,
+        contentHash: hashSink.events.single.toString(),
+        sizeBytes: sizeBytes,
+      );
+    } catch (_) {
+      await output.close();
+      await deleteCachedFile(destinationPath);
+      rethrow;
+    }
   }
 
   Future<void> deleteCachedFile(String path) async {

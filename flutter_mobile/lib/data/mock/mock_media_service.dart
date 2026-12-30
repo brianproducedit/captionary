@@ -10,8 +10,12 @@ class MockMediaService implements MediaService {
   }
 
   @override
-  Future<MediaItem?> importVideo() async {
+  Future<MediaItem?> importVideo({
+    void Function(MediaImportProgress progress)? onProgress,
+  }) async {
+    onProgress?.call(const MediaImportProgress('Preparing sample media...'));
     await Future.delayed(const Duration(seconds: 1));
+    onProgress?.call(const MediaImportProgress('Import complete', progress: 1));
     return SeedData.recentMedia.first;
   }
 
@@ -28,4 +32,7 @@ class MockMediaService implements MediaService {
       orElse: () => SeedData.recentMedia.first,
     );
   }
+
+  @override
+  Future<void> updateMediaStatus(String id, MediaStatus status) async {}
 }

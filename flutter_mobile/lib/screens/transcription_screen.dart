@@ -13,6 +13,7 @@ class TranscriptionScreen extends ConsumerStatefulWidget {
   final String? languageCode;
   final bool translateToEnglish;
   final String? modelQuality;
+  final String? mediaId;
 
   const TranscriptionScreen({
     super.key,
@@ -20,6 +21,7 @@ class TranscriptionScreen extends ConsumerStatefulWidget {
     this.languageCode,
     this.translateToEnglish = false,
     this.modelQuality,
+    this.mediaId,
   });
 
   @override
@@ -50,6 +52,8 @@ class _TranscriptionScreenState extends ConsumerState<TranscriptionScreen>
           .read(transcriptionProvider.notifier)
           .startTranscription(
             widget.videoPath,
+            mediaId: widget.mediaId,
+            libraryMediaId: widget.mediaId,
             languageCode: widget.languageCode,
             translateToEnglish: widget.translateToEnglish,
             modelQuality: widget.modelQuality,

@@ -1,5 +1,9 @@
 import 'dart:math';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -109,13 +113,20 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   static const String _prefsKeyPassExpiry = 'captionary_pass_expiry_ms';
   static const String _prefsKeyEntitlementToken =
       'captionary_entitlement_token';
+  static const MethodChannel _deviceIdentityChannel = MethodChannel(
+    'com.captionary.captionary/device_identity',
+  );
 
   final SharedPreferences? _prefs;
   final EntitlementService _entitlementService;
+  final Future<String?> Function()? stableDeviceIdProvider;
 
-  SubscriptionNotifier([this._prefs, EntitlementService? entitlementService])
-    : _entitlementService = entitlementService ?? EntitlementService(),
-      super(const SubscriptionState()) {
+  SubscriptionNotifier([
+    this._prefs,
+    EntitlementService? entitlementService,
+    this.stableDeviceIdProvider,
+  ]) : _entitlementService = entitlementService ?? EntitlementService(),
+       super(const SubscriptionState()) {
     if (_prefs != null) {
       _loadFromPrefs(_prefs);
     } else {
@@ -123,11 +134,14 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
     }
   }
 
-  void _loadFromPrefs(SharedPreferences prefs) {
+  Future<void> _loadFromPrefs(SharedPreferences prefs) async {
     var id = prefs.getString(_prefsKeyDeviceId);
     if (id == null || id.isEmpty) {
-      id = _generateDeviceId();
-      prefs.setString(_prefsKeyDeviceId, id);
+      final platformId = await _readStablePlatformId();
+      id = platformId == null || platformId.isEmpty
+          ? _generateDeviceId()
+          : 'captionary-v1-${sha256.convert(utf8.encode('com.captionary.captionary:$platformId'))}';
+      await prefs.setString(_prefsKeyDeviceId, id);
     }
 
     final tierStr = prefs.getString(_prefsKeyTier);
@@ -163,7 +177,21 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
 
   Future<void> _init() async {
     final prefs = await SharedPreferences.getInstance();
-    _loadFromPrefs(prefs);
+    await _loadFromPrefs(prefs);
+  }
+
+  Future<String?> _readStablePlatformId() async {
+    try {
+      return await (stableDeviceIdProvider?.call() ??
+          _deviceIdentityChannel.invokeMethod<String>('getStableDeviceId'));
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    } catch (e) {
+      debugPrint('[Subscription] Stable platform ID unavailable: $e');
+      return null;
+    }
   }
 
   static String _generateDeviceId() {

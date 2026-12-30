@@ -67,6 +67,7 @@ class CloudAudioCompressor {
   Future<List<CompressedAudioChunk>> compressAndChunk(
     String audioPath, {
     Duration chunkDuration = defaultChunkDuration,
+    void Function(double progress)? onProgress,
   }) async {
     final sourceFile = File(audioPath);
     if (!await sourceFile.exists()) {
@@ -98,6 +99,7 @@ class CloudAudioCompressor {
         outPath,
       );
       if (ok) {
+        onProgress?.call(1);
         return [
           CompressedAudioChunk(
             filePath: outPath,
@@ -108,6 +110,7 @@ class CloudAudioCompressor {
       }
       // Fallback: if FFmpeg is unavailable (e.g. non-WAV already small), upload original
       if (totalBytes <= 18 * 1024 * 1024) {
+        onProgress?.call(1);
         return [
           CompressedAudioChunk(
             filePath: audioPath,
@@ -149,6 +152,12 @@ class CloudAudioCompressor {
         );
         offset += slice;
         index++;
+        onProgress?.call(
+          (offset.inMilliseconds / totalDuration.inMilliseconds).clamp(
+            0.0,
+            1.0,
+          ),
+        );
       }
       return chunks;
     } catch (e) {

@@ -17,13 +17,18 @@ class _FakeMediaService implements MediaService {
   Future<List<MediaItem>> getRecentMedia() async => List.of(items);
 
   @override
-  Future<MediaItem?> importVideo() async => null;
+  Future<MediaItem?> importVideo({
+    void Function(MediaImportProgress progress)? onProgress,
+  }) async => null;
 
   @override
   Future<void> deleteMedia(String id) async {}
 
   @override
   Future<MediaItem> getMediaById(String id) async => items.first;
+
+  @override
+  Future<void> updateMediaStatus(String id, MediaStatus status) async {}
 }
 
 MediaItem _item({

@@ -112,6 +112,8 @@ void main() {
     );
 
     final authHeaders = <String?>[];
+    final progressMessages = <String>[];
+    final progressValues = <double>[];
     var callIndex = 0;
     final dio = Dio();
     dio.httpClientAdapter = _FakeHttpClientAdapter((options) async {
@@ -133,12 +135,17 @@ void main() {
       );
     });
 
-    final service = CloudWhisperTranscriptionService(
-      dio: dio,
-      apiBaseUrl: 'https://api.captionary.co.zw',
-      readEntitlementToken: () => 'signed.pro.token',
-      compressor: compressor,
-    );
+    final service =
+        CloudWhisperTranscriptionService(
+            dio: dio,
+            apiBaseUrl: 'https://api.captionary.co.zw',
+            readEntitlementToken: () => 'signed.pro.token',
+            compressor: compressor,
+          )
+          ..onProgress = (progress) {
+            progressMessages.add(progress.message);
+            progressValues.add(progress.progress);
+          };
 
     final segments = await service.transcribeAudio(
       audioPath: longWav.path,
@@ -150,11 +157,15 @@ void main() {
     expect(createdChunks.length, 3);
     expect(authHeaders, everyElement('Bearer signed.pro.token'));
     expect(segments.length, 3);
+    expect(progressMessages, contains('Cloud AI transcribing chunk 1 of 3...'));
+    expect(progressMessages, contains('Completed chunk 3 of 3'));
+    expect(progressValues, orderedEquals([...progressValues]..sort()));
     expect(segments[0].startTime, const Duration(milliseconds: 500));
     expect(
       segments[1].startTime,
       const Duration(minutes: 10, milliseconds: 500),
     );
+
     expect(
       segments[2].startTime,
       const Duration(minutes: 20, milliseconds: 500),
@@ -165,6 +176,68 @@ void main() {
       expect(File(path).existsSync(), isFalse);
     }
   });
+
+  test(
+    'retries one transient server failure and reports chunk progress',
+    () async {
+      final compressor = CloudAudioCompressor(
+        getTempDirectory: () async => tempDir,
+        ffmpegRunner: (cmd, onComplete) async {
+          final outPath = RegExp(r'"([^"]+\.mp3)"$').firstMatch(cmd)!.group(1)!;
+          File(outPath)
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([1, 2, 3]);
+          onComplete(_FakeSession(ReturnCode(0)));
+          return _FakeSession(ReturnCode(0));
+        },
+      );
+      var requestCount = 0;
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpClientAdapter((options) async {
+          requestCount++;
+          if (requestCount == 1) {
+            return ResponseBody.fromString(
+              '{"error":"temporary"}',
+              503,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            );
+          }
+          return ResponseBody.fromString(
+            jsonEncode({
+              'segments': [
+                {'startMs': 0, 'endMs': 1000, 'text': 'Recovered after retry'},
+              ],
+            }),
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        });
+      final progressMessages = <String>[];
+      final service = CloudWhisperTranscriptionService(
+        dio: dio,
+        readEntitlementToken: () => 'signed.pro.token',
+        compressor: compressor,
+        retryDelay: Duration.zero,
+      )..onProgress = (progress) => progressMessages.add(progress.message);
+
+      final result = await service.transcribeAudio(
+        audioPath: sampleWav.path,
+        languageCode: 'en',
+        modelPath: 'cloud',
+      );
+
+      expect(requestCount, 2);
+      expect(result.single.text, 'Recovered after retry');
+      expect(
+        progressMessages,
+        contains('Connection interrupted; retrying chunk 1 of 1...'),
+      );
+    },
+  );
 
   test(
     'surfaces server 429 quota error clearly and cleans up chunks',

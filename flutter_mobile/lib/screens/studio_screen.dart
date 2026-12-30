@@ -56,6 +56,7 @@ import '../data/models/playback_quality.dart';
 import '../providers/playback_quality_provider.dart';
 import '../providers/system_memory_provider.dart';
 import '../data/services/storage_service.dart';
+import '../data/services/media_service.dart';
 
 class StudioScreen extends ConsumerStatefulWidget {
   final String videoPath;
@@ -73,6 +74,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
       GlobalKey<VideoSeekBarState>();
   SkipDirection? _activeSkipDirection;
   int _skipCounter = 0;
+  MediaImportProgress? _importProgress;
 
   @override
   void initState() {
@@ -166,9 +168,19 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   }
 
   Future<void> _importAndOpenVideo() async {
+    if (_importProgress != null) return;
+    setState(
+      () => _importProgress = const MediaImportProgress(
+        'Starting video import...',
+      ),
+    );
     try {
       final mediaService = ref.read(mediaServiceProvider);
-      final item = await mediaService.importVideo();
+      final item = await mediaService.importVideo(
+        onProgress: (progress) {
+          if (mounted) setState(() => _importProgress = progress);
+        },
+      );
       if (item != null && mounted) {
         context.pushReplacement('/studio', extra: item.filePath);
       }
@@ -180,6 +192,8 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
           variant: AppToastVariant.error,
         );
       }
+    } finally {
+      if (mounted) setState(() => _importProgress = null);
     }
   }
 
@@ -232,9 +246,13 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
             padding: const EdgeInsets.fromLTRB(8.0, 8.0, 16.0, 16.0),
             children: [
               if (_isEditMode) ...[
-                _buildTimelineStudio(context),
-                const SizedBox(height: 12),
-                _buildActionButtons(context),
+                if (widget.videoPath.trim().isEmpty)
+                  _buildLockedEditorCard(context)
+                else ...[
+                  _buildTimelineStudio(context),
+                  const SizedBox(height: 12),
+                  _buildActionButtons(context),
+                ],
               ] else ...[
                 _buildPreviewModeCard(context),
               ],
@@ -277,9 +295,13 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
             ),
             children: [
               if (_isEditMode) ...[
-                _buildTimelineStudio(context),
-                const SizedBox(height: 16),
-                _buildActionButtons(context),
+                if (widget.videoPath.trim().isEmpty)
+                  _buildLockedEditorCard(context)
+                else ...[
+                  _buildTimelineStudio(context),
+                  const SizedBox(height: 16),
+                  _buildActionButtons(context),
+                ],
               ] else ...[
                 _buildPreviewModeCard(context),
               ],
@@ -455,6 +477,37 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   }
 
   Widget _buildTopToolbar(BuildContext context) {
+    if (widget.videoPath.trim().isEmpty) {
+      return GlassCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        borderRadius: 9999,
+        child: Row(
+          children: [
+            IconButton(
+              icon: const Icon(Symbols.arrow_back_ios_new, size: 16),
+              onPressed: () => context.pop(),
+              constraints: const BoxConstraints(),
+              padding: EdgeInsets.zero,
+            ),
+            const SizedBox(width: 10),
+            const Icon(
+              Symbols.lock,
+              size: 18,
+              color: AppColors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'Editor locked · Import a video to begin',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final colors =
         Theme.of(context).extension<AppColorsExtension>() ??
         AppColorsExtension.defaultTheme;
@@ -726,6 +779,12 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            const Icon(
+              Symbols.lock,
+              size: 24,
+              color: AppColors.onSurfaceVariant,
+            ),
+            const SizedBox(height: 6),
             Container(
               width: 40,
               height: 40,
@@ -755,6 +814,23 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                   ?.copyWith(color: AppColors.onSurfaceVariant, fontSize: 11),
             ),
             const SizedBox(height: 10),
+            if (_importProgress case final progress?) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(progress.message)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(value: progress.progress),
+              const SizedBox(height: 8),
+            ],
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -798,6 +874,23 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLockedEditorCard(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(18),
+      child: const Row(
+        children: [
+          Icon(Symbols.lock, color: AppColors.onSurfaceVariant),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Caption editing is locked until you import or select a video.',
+            ),
+          ),
+        ],
       ),
     );
   }

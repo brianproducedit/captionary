@@ -57,6 +57,33 @@ void main() {
       expect(File(cachedPath).existsSync(), isFalse);
     });
 
+    test(
+      'reports copy progress and returns a stable content fingerprint',
+      () async {
+        final sourceFile = File('${tempDir.path}/fingerprinted.mp4');
+        await sourceFile.writeAsBytes(
+          List<int>.generate(256 * 1024, (i) => i % 251),
+        );
+        final cacheDir = Directory('${tempDir.path}/cache');
+        await cacheDir.create(recursive: true);
+        final progressValues = <double>[];
+        final service = FileImportService(
+          getTempDirectory: () async => cacheDir,
+        );
+
+        final first = await service.copyToCacheWithProgress(
+          sourceFile.path,
+          onProgress: progressValues.add,
+        );
+        final second = await service.copyToCacheWithProgress(sourceFile.path);
+
+        expect(first.contentHash, second.contentHash);
+        expect(first.sizeBytes, await sourceFile.length());
+        expect(progressValues, isNotEmpty);
+        expect(progressValues.last, 1);
+      },
+    );
+
     test('clearMediaCache deletes all files in media directory', () async {
       final cacheDir = Directory('${tempDir.path}/cache');
       final mediaDir = Directory('${cacheDir.path}/media');

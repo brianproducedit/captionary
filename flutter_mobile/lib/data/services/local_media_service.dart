@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -101,15 +102,59 @@ class LocalMediaService implements MediaService {
   }
 
   @override
-  Future<MediaItem?> importVideo() async {
+  Future<MediaItem?> importVideo({
+    void Function(MediaImportProgress progress)? onProgress,
+  }) async {
     await _ensureLoaded();
 
+    onProgress?.call(const MediaImportProgress('Choose a video to import...'));
     final originalPath = await _importService.pickVideoFile();
     if (originalPath == null) return null;
 
     String? cachedPath;
     try {
-      cachedPath = await _importService.copyToCache(originalPath);
+      onProgress?.call(
+        const MediaImportProgress('Copying video...', progress: 0),
+      );
+      final copiedFile = await _importService.copyToCacheWithProgress(
+        originalPath,
+        onProgress: (progress) => onProgress?.call(
+          MediaImportProgress('Copying video...', progress: progress),
+        ),
+      );
+      cachedPath = copiedFile.path;
+      final fileName = originalPath.split(RegExp(r'[\\/]')).last;
+      for (var index = 0; index < _cache.length; index++) {
+        final existing = _cache[index];
+        if (existing.fileName != fileName) continue;
+        var existingHash = existing.contentHash;
+        if (existingHash == null &&
+            existing.fileSizeBytes == copiedFile.sizeBytes &&
+            await File(existing.filePath).exists()) {
+          try {
+            existingHash =
+                (await sha256.bind(File(existing.filePath).openRead()).first)
+                    .toString();
+          } catch (e) {
+            debugPrint(
+              '[LocalMediaService] Could not fingerprint existing media: $e',
+            );
+            continue;
+          }
+        }
+        if (existingHash == copiedFile.contentHash) {
+          final updated = existing.copyWith(contentHash: existingHash);
+          _cache[index] = updated;
+          await _importService.deleteCachedFile(cachedPath);
+          await _saveToDisk();
+          onProgress?.call(
+            const MediaImportProgress('Already in your library', progress: 1),
+          );
+          return updated;
+        }
+      }
+
+      onProgress?.call(const MediaImportProgress('Analyzing video...'));
       Map<String, dynamic>? metadata;
       try {
         metadata = await _metadataService.extractMetadata(cachedPath);
@@ -130,6 +175,9 @@ class LocalMediaService implements MediaService {
 
       String? thumbnailPath;
       if (!isAudio) {
+        onProgress?.call(
+          const MediaImportProgress('Creating video thumbnail...'),
+        );
         try {
           if (_customThumbnailGenerator != null) {
             thumbnailPath = await _customThumbnailGenerator(cachedPath);
@@ -145,7 +193,7 @@ class LocalMediaService implements MediaService {
 
       final item = MediaItem(
         id: const Uuid().v4(),
-        fileName: originalPath.split(RegExp(r'[\\/]')).last,
+        fileName: fileName,
         filePath: cachedPath,
         thumbnailPath: thumbnailPath ?? '',
         duration: metadata?['duration'] ?? Duration.zero,
@@ -154,11 +202,15 @@ class LocalMediaService implements MediaService {
             metadata?['sizeBytes'] ?? (await File(cachedPath).length()),
         status: MediaStatus.newItem,
         detectedLanguage: null,
+        contentHash: copiedFile.contentHash,
         importedAt: DateTime.now(),
       );
 
       _cache.insert(0, item);
       await _saveToDisk();
+      onProgress?.call(
+        const MediaImportProgress('Import complete', progress: 1),
+      );
       return item;
     } catch (e) {
       debugPrint('[LocalMediaService] Failed to import video: $e');
@@ -166,8 +218,17 @@ class LocalMediaService implements MediaService {
       if (cachedPath != null) {
         await _importService.deleteCachedFile(cachedPath);
       }
-      return null;
+      rethrow;
     }
+  }
+
+  @override
+  Future<void> updateMediaStatus(String id, MediaStatus status) async {
+    await _ensureLoaded();
+    final index = _cache.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    _cache[index] = _cache[index].copyWith(status: status);
+    await _saveToDisk();
   }
 
   @override

@@ -632,6 +632,17 @@ class CaptionPipeline {
         modelPath: modelPathToUse,
         isTranslate: translateToEnglish,
       );
+      if (activeTranscriptionService is CloudWhisperTranscriptionService) {
+        activeTranscriptionService.onProgress = (progress) {
+          _emit(
+            _state.copyWith(
+              status: CaptionPipelineStatus.transcribing,
+              progress: 0.70 + (progress.progress * 0.20),
+              currentAction: progress.message,
+            ),
+          );
+        };
+      }
 
       _transcriptionSub = stream.listen(
         (segment) {

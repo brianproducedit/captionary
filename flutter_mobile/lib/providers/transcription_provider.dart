@@ -19,6 +19,8 @@ import 'transcription_cache_provider.dart';
 import '../data/models/cached_transcription.dart';
 
 import '../data/services/whisper_transcription_service.dart';
+import '../data/models/media_item.dart';
+import 'media_provider.dart';
 
 enum TranscriptionStatus { idle, extractingAudio, transcribing, success, error }
 
@@ -102,6 +104,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
   String? _lastLanguageCode;
   bool _lastTranslateToEnglish = false;
   String? _lastModelQuality;
+  String? _lastLibraryMediaId;
 
   /// Loads cached transcription segments directly into [subtitleProvider].
   /// Returns true if cached segments were found and loaded.
@@ -126,6 +129,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
   Future<void> startTranscription(
     String videoPath, {
     String? mediaId,
+    String? libraryMediaId,
     String? languageCode,
     bool translateToEnglish = false,
     String? modelQuality,
@@ -134,6 +138,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
     _lastLanguageCode = languageCode;
     _lastTranslateToEnglish = translateToEnglish;
     _lastModelQuality = modelQuality;
+    _lastLibraryMediaId = libraryMediaId;
     final effectiveMediaId = mediaId ?? p.basenameWithoutExtension(videoPath);
 
     // Check cache first (skip if user explicitly wants a fresh transcription)
@@ -145,6 +150,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
       );
       if (cached != null && cached.segments.isNotEmpty) {
         ref.read(subtitleProvider.notifier).setSegments(cached.segments);
+        await _markMediaTranscribed(libraryMediaId);
         state = state.copyWith(
           status: TranscriptionStatus.success,
           progress: 1.0,
@@ -223,6 +229,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
 
       if (segments.isNotEmpty) {
         ref.read(subtitleProvider.notifier).setSegments(segments);
+        await _markMediaTranscribed(libraryMediaId);
 
         // Save to cache for future sessions
         try {
@@ -255,6 +262,14 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
     }
   }
 
+  Future<void> _markMediaTranscribed(String? mediaId) async {
+    if (mediaId == null || mediaId.isEmpty) return;
+    await ref
+        .read(mediaServiceProvider)
+        .updateMediaStatus(mediaId, MediaStatus.transcribed);
+    ref.invalidate(recentMediaProvider);
+  }
+
   void abortTranscription() {
     _activePipeline?.cancel();
     _activePipeline = null;
@@ -264,6 +279,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
   void retryTranscription(String videoPath) {
     startTranscription(
       videoPath,
+      libraryMediaId: _lastLibraryMediaId,
       languageCode: _lastLanguageCode,
       translateToEnglish: _lastTranslateToEnglish,
       modelQuality: _lastModelQuality,

@@ -41,6 +41,21 @@ import UIKit
           result(FlutterMethodNotImplemented)
         }
       }
+      let deviceIdentityChannel = FlutterMethodChannel(
+        name: "com.captionary.captionary/device_identity",
+        binaryMessenger: controller.binaryMessenger
+      )
+      deviceIdentityChannel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+        guard call.method == "getStableDeviceId" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        guard let identifier = UIDevice.current.identifierForVendor?.uuidString else {
+          result(FlutterError(code: "DEVICE_ID_UNAVAILABLE", message: "Vendor device ID is unavailable", details: nil))
+          return
+        }
+        result(identifier)
+      }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

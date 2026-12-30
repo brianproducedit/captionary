@@ -2,12 +2,14 @@ package com.captionary.captionary
 
 import android.app.ActivityManager
 import android.content.Context
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val memoryChannel = "com.captionary.captionary/system_memory"
+    private val deviceIdentityChannel = "com.captionary.captionary/device_identity"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -48,6 +50,22 @@ class MainActivity : FlutterActivity() {
                 }
             } else {
                 result.notImplemented()
+            }
+
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceIdentityChannel).setMethodCallHandler { call, result ->
+                if (call.method == "getStableDeviceId") {
+                    val androidId = Settings.Secure.getString(
+                        contentResolver,
+                        Settings.Secure.ANDROID_ID
+                    )
+                    if (androidId.isNullOrBlank()) {
+                        result.error("DEVICE_ID_UNAVAILABLE", "Android device ID is unavailable", null)
+                    } else {
+                        result.success(androidId)
+                    }
+                } else {
+                    result.notImplemented()
+                }
             }
         }
     }

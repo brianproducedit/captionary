@@ -78,6 +78,7 @@ void main() {
 
       final service = FfmpegExportService(
         tempDirResolver: () async => tempDir,
+        outputValidator: (_) async => true,
         fontDirResolver: () async => null,
         metadataExtractor: (path) async => {
           'resolution': '1080x1920',
@@ -121,6 +122,7 @@ void main() {
 
     final service = FfmpegExportService(
       tempDirResolver: () async => tempDir,
+      outputValidator: (_) async => true,
       fontDirResolver: () async => null,
       logoPathResolver: () async => sampleLogo.path,
       metadataExtractor: (path) async => {
@@ -170,6 +172,7 @@ void main() {
 
     final service = FfmpegExportService(
       tempDirResolver: () async => tempDir,
+      outputValidator: (_) async => true,
       fontDirResolver: () async => null,
       watermarkBadgeResolver: ({
         required tempDir,
@@ -227,6 +230,7 @@ void main() {
 
     final service = FfmpegExportService(
       tempDirResolver: () async => tempDir,
+      outputValidator: (_) async => true,
       fontDirResolver: () async => null,
       metadataExtractor: (path) async => {
         'resolution': '1920x1080',
