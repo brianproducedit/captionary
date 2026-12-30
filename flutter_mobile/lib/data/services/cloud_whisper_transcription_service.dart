@@ -192,16 +192,16 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
             final serverCode = data is Map<String, dynamic>
                 ? (data['code'] as String?)
                 : null;
-            final detail = serverError ?? e.message ?? e.type.name;
+            final detail = serverError ?? _shortHttpDetail(status);
             debugPrint(
               '[CloudWhisper] $chunkLabel failed '
+              'url=$_apiBaseUrl/api/transcribe '
               'status=$status type=${e.type} detail=$detail',
             );
             throw CloudTranscriptionException(
               serverError ??
                   'Cloud AI failed on $chunkLabel'
-                      '${status != null ? ' (HTTP $status)' : ''}: $detail. '
-                      'Try on-device Whisper or retry later.',
+                      '${status != null ? ' (HTTP $status)' : ''}: $detail',
               statusCode: status,
               code: serverCode,
             );
@@ -247,6 +247,22 @@ class CloudWhisperTranscriptionService implements TranscriptionService {
         _activeCancelToken = null;
       }
       await CloudAudioCompressor.cleanupChunks(chunks, sourcePath: audioPath);
+    }
+  }
+
+  String _shortHttpDetail(int? status) {
+    switch (status) {
+      case 404:
+        return 'The transcription address was not found. Redeploy the captionary-api Worker, then retry or use on-device Whisper.';
+      case 401:
+      case 403:
+        return 'This device does not have an active Cloud Pro pass.';
+      case 413:
+        return 'That audio piece is too large to upload. Try a shorter clip or on-device Whisper.';
+      case 429:
+        return 'Cloud AI is at its limit for now. Wait and retry, or use on-device Whisper.';
+      default:
+        return 'Check your connection or use on-device Whisper.';
     }
   }
 

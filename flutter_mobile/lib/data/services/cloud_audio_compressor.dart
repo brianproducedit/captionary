@@ -51,8 +51,9 @@ class CloudAudioCompressor {
     final durArg = duration != null && duration > Duration.zero
         ? ' -t ${(duration.inMilliseconds / 1000.0).toStringAsFixed(3)}'
         : '';
-    return '-y$startArg -i "${_escape(inputPath)}"$durArg '
-        '-vn -acodec libmp3lame -b:a 48k -ar 16000 -ac 1 "${_escape(outputPath)}"';
+    return '-y -threads 1$startArg -i "${_escape(inputPath)}"$durArg '
+        '-map 0:a:0 -vn -acodec libmp3lame -b:a 48k -ar 16000 -ac 1 '
+        '"${_escape(outputPath)}"';
   }
 
   static String _escape(String path) => path.replaceAll('"', '\\"');

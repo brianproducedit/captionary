@@ -15,7 +15,8 @@ void main() {
 
       expect(
         command,
-        '-y -i "/tmp/input video.mp4" -vn '
+        '-y -threads 1 -filter_threads 1 -i "/tmp/input video.mp4" '
+        '-map 0:a:0 -vn '
         '-acodec pcm_s16le -ar 16000 -ac 1 "/tmp/output.wav"',
       );
     });

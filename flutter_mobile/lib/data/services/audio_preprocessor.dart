@@ -180,7 +180,10 @@ class AudioPreprocessor implements AudioExtractionService {
     final filterArg = enableSpeechFilter
         ? ' -af "highpass=f=80,lowpass=f=7500,volume=1.5"'
         : '';
-    return '-y -i "${_escape(videoPath)}" -vn$limitArgument '
+    // One thread and audio-only mapping. Decoding the video stream on a
+    // 4 GB phone spikes past several hundred MB for a long clip.
+    return '-y -threads 1 -filter_threads 1 -i "${_escape(videoPath)}" '
+        '-map 0:a:0 -vn$limitArgument '
         '-acodec pcm_s16le -ar 16000$filterArg -ac 1 "${_escape(outputPath)}"';
   }
 
